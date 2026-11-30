@@ -12,15 +12,15 @@ local Container = {}
 Container.__index = Container
 
 local Presets = {
+	Zygarde = {
+		Tint = Color3.fromRGB(8, 22, 15),
+		AccentA = Color3.fromRGB(0, 200, 110),
+		AccentB = Color3.fromRGB(150, 240, 60),
+	},
 	Aurora = {
 		Tint = Color3.fromRGB(14, 16, 28),
 		AccentA = Color3.fromRGB(45, 212, 255),
 		AccentB = Color3.fromRGB(168, 85, 247),
-	},
-	Green = {
-		Tint = Color3.fromRGB(10, 24, 20),
-		AccentA = Color3.fromRGB(16, 185, 129),
-		AccentB = Color3.fromRGB(163, 230, 53),
 	},
 	Purple = {
 		Tint = Color3.fromRGB(20, 14, 34),
@@ -38,6 +38,7 @@ local Presets = {
 		AccentB = Color3.fromRGB(244, 63, 94),
 	},
 }
+Presets.Green = Presets.Zygarde
 Presets.Red = Presets.Sunset
 Library.Themes = Presets
 
@@ -45,7 +46,7 @@ local Theme = {}
 
 local function applyTheme(spec)
 	local p = {}
-	for k, v in pairs(Presets.Aurora) do
+	for k, v in pairs(Presets.Zygarde) do
 		p[k] = v
 	end
 	if type(spec) == "string" and Presets[spec] then
@@ -63,10 +64,10 @@ local function applyTheme(spec)
 	Theme.BackgroundBottom = p.Tint:Lerp(black, 0.3)
 	Theme.Card = p.Tint:Lerp(white, 0.12)
 	Theme.Field = p.Tint:Lerp(black, 0.45)
-	Theme.Text = p.Text or Color3.fromRGB(244, 246, 255)
-	Theme.SubText = p.SubText or p.Tint:Lerp(white, 0.62)
+	Theme.Text = p.Text or Color3.fromRGB(242, 252, 246)
+	Theme.SubText = p.SubText or p.Tint:Lerp(white, 0.66)
 end
-applyTheme("Aurora")
+applyTheme("Zygarde")
 
 local WHITE = Color3.new(1, 1, 1)
 local CARD_BASE = 0.55
@@ -131,7 +132,7 @@ local function label(props)
 	l.BackgroundTransparency = 1
 	l.BorderSizePixel = 0
 	l.Font = Enum.Font.GothamMedium
-	l.TextSize = 13
+	l.TextSize = 14
 	l.TextColor3 = Theme.Text
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.Text = ""
@@ -195,6 +196,56 @@ local function nextOrder(self)
 	return root.Order
 end
 
+local function collectFade(root)
+	local items = {}
+	local function add(obj, prop)
+		local v = obj[prop]
+		if v < 1 then
+			items[#items + 1] = { obj = obj, prop = prop, value = v }
+		end
+	end
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("GuiObject") then
+			add(d, "BackgroundTransparency")
+			if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+				add(d, "TextTransparency")
+			elseif d:IsA("ImageLabel") or d:IsA("ImageButton") then
+				add(d, "ImageTransparency")
+			elseif d:IsA("ScrollingFrame") then
+				add(d, "ScrollBarImageTransparency")
+			end
+		elseif d:IsA("UIStroke") then
+			add(d, "Transparency")
+		end
+	end
+	return items
+end
+
+local function fadeIn(items, time)
+	for _, it in ipairs(items) do
+		if it.obj.Parent then
+			it.obj[it.prop] = 1
+			tween(it.obj, { [it.prop] = it.value }, time)
+		end
+	end
+end
+
+local function fadeOut(items, time)
+	for _, it in ipairs(items) do
+		if it.obj.Parent then
+			tween(it.obj, { [it.prop] = 1 }, time)
+		end
+	end
+end
+
+local function restore(items)
+	for _, it in ipairs(items) do
+		if it.obj.Parent then
+			it.obj[it.prop] = it.value
+		end
+	end
+end
+
 local function newRow(self, height)
 	local row = create("Frame", {
 		Size = UDim2.new(1, 0, 0, height),
@@ -206,8 +257,7 @@ local function newRow(self, height)
 	})
 	corner(row, 12)
 	local line = stroke(row, 1, STROKE_BASE, true)
-	local scale = create("UIScale", { Parent = row })
-	return row, scale, line
+	return row, line
 end
 
 local function hoverable(row, line, hit, base)
@@ -229,15 +279,15 @@ local function titleAndDesc(row, o, defaultTitle, rightPad)
 	label({
 		Text = o.Title or defaultTitle,
 		Font = Enum.Font.GothamBold,
-		Position = UDim2.new(0, 14, 0, hasDesc and 10 or 0),
-		Size = UDim2.new(1, -rightPad, 0, hasDesc and 18 or row.Size.Y.Offset),
+		Position = UDim2.new(0, 14, 0, hasDesc and 9 or 0),
+		Size = UDim2.new(1, -rightPad, 0, hasDesc and 20 or row.Size.Y.Offset),
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = row,
 	})
 	if hasDesc then
 		label({
 			Text = o.Description,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = Theme.SubText,
 			Position = UDim2.new(0, 14, 0, 29),
 			Size = UDim2.new(1, -rightPad, 0, 16),
@@ -251,6 +301,7 @@ end
 function Library.new(opts)
 	opts = opts or {}
 	applyTheme(opts.Theme)
+	local baseName = opts.Name or "ZygardeUI"
 
 	local self = setmetatable({
 		Tabs = {},
@@ -261,7 +312,7 @@ function Library.new(opts)
 	}, Library)
 
 	local gui = create("ScreenGui", {
-		Name = opts.Name or "AuroraUI",
+		Name = baseName,
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		IgnoreGuiInset = true,
@@ -272,7 +323,7 @@ function Library.new(opts)
 	if opts.Blur ~= false then
 		pcall(function()
 			local blur = Instance.new("BlurEffect")
-			blur.Name = (opts.Name or "AuroraUI") .. "Blur"
+			blur.Name = baseName .. "Blur"
 			blur.Size = 0
 			blur.Parent = Lighting
 			self.Blur = blur
@@ -283,18 +334,20 @@ function Library.new(opts)
 	local fullSize = opts.Size or UDim2.fromOffset(660, 420)
 	self.FullSize = fullSize
 
-	local main = create("CanvasGroup", {
+	local camera = workspace.CurrentCamera
+	local vp = camera and camera.ViewportSize or Vector2.new(1280, 720)
+
+	local main = create("Frame", {
 		Name = "Main",
 		Size = fullSize,
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.fromOffset(math.floor(vp.X / 2), math.floor(vp.Y / 2)),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		GroupTransparency = 1,
 		Parent = gui,
 	})
 	corner(main, 18)
-	local scale = create("UIScale", { Scale = 0.9, Parent = main })
+	local scale = create("UIScale", { Scale = 0.92, Parent = main })
 	local border = create("UIStroke", {
 		Thickness = 1.2,
 		Color = WHITE,
@@ -312,6 +365,7 @@ function Library.new(opts)
 		BorderSizePixel = 0,
 		Parent = main,
 	})
+	corner(bg, 18)
 	local bgGradient = create("UIGradient", {
 		Color = ColorSequence.new(Theme.BackgroundTop, Theme.BackgroundBottom),
 		Rotation = 90,
@@ -339,9 +393,9 @@ function Library.new(opts)
 	})
 	corner(logo, 8)
 	local title = label({
-		Text = opts.Title or "AURORA",
+		Text = opts.Title or "Zygarde",
 		Font = Enum.Font.GothamBold,
-		TextSize = 16,
+		TextSize = 17,
 		TextColor3 = WHITE,
 		Size = UDim2.new(0.6, 0, 0, 22),
 		Parent = topbar,
@@ -349,9 +403,9 @@ function Library.new(opts)
 	gradient(title, 0)
 	local desc = label({
 		Text = opts.Description or "",
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = Theme.SubText,
-		Size = UDim2.new(0.5, 0, 0, 12),
+		Size = UDim2.new(0.5, 0, 0, 14),
 		Visible = false,
 		Parent = topbar,
 	})
@@ -361,8 +415,8 @@ function Library.new(opts)
 		local x = logo.Visible and 52 or 16
 		local hasDesc = desc.Text ~= ""
 		title.AnchorPoint = Vector2.new(0, hasDesc and 0 or 0.5)
-		title.Position = UDim2.new(0, x, 0, hasDesc and 8 or 26)
-		desc.Position = UDim2.new(0, x, 0, 30)
+		title.Position = UDim2.new(0, x, 0, hasDesc and 7 or 26)
+		desc.Position = UDim2.new(0, x, 0, 29)
 		desc.Visible = hasDesc
 	end
 	function self:SetLogo(id)
@@ -384,7 +438,7 @@ function Library.new(opts)
 		local b = create("TextButton", {
 			Text = text,
 			Font = Enum.Font.GothamMedium,
-			TextSize = 16,
+			TextSize = 17,
 			TextColor3 = Theme.SubText,
 			BackgroundColor3 = Theme.Card,
 			BackgroundTransparency = 0.7,
@@ -423,6 +477,7 @@ function Library.new(opts)
 	})
 	corner(rail, 16)
 	stroke(rail, 1, 0.88, true)
+	self.Rail = rail
 
 	local indicator = create("Frame", {
 		Size = UDim2.fromOffset(TAB_SIZE, TAB_SIZE),
@@ -485,18 +540,20 @@ function Library.new(opts)
 		Parent = main,
 	})
 
-	local tip = create("CanvasGroup", {
-		Size = UDim2.fromOffset(80, 26),
+	local tip = create("Frame", {
+		Size = UDim2.fromOffset(80, 28),
 		BackgroundColor3 = Theme.BackgroundBottom,
-		GroupTransparency = 1,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
 		Visible = false,
 		Parent = main,
 	})
 	corner(tip, 8)
-	stroke(tip, 1, 0.5, true)
+	local tipStroke = stroke(tip, 1, 1, true)
 	local tipLabel = label({
 		Font = Enum.Font.GothamBold,
-		TextSize = 12,
+		TextSize = 13,
+		TextTransparency = 1,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.fromScale(1, 1),
 		Parent = tip,
@@ -505,18 +562,22 @@ function Library.new(opts)
 	function self:HookTip(btn, text)
 		btn.MouseEnter:Connect(function()
 			tipToken += 1
-			local w = TextService:GetTextSize(text, 12, Enum.Font.GothamBold, Vector2.new(300, 20)).X + 24
+			local w = TextService:GetTextSize(text, 13, Enum.Font.GothamBold, Vector2.new(300, 20)).X + 26
 			tipLabel.Text = text
-			tip.Size = UDim2.fromOffset(w, 26)
-			local y = btn.AbsolutePosition.Y - main.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 - 13
+			tip.Size = UDim2.fromOffset(w, 28)
+			local y = math.floor(btn.AbsolutePosition.Y - main.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 - 14)
 			tip.Position = UDim2.fromOffset(66, y)
 			tip.Visible = true
-			tween(tip, { GroupTransparency = 0, Position = UDim2.fromOffset(74, y) }, 0.25)
+			tween(tip, { BackgroundTransparency = 0.1, Position = UDim2.fromOffset(74, y) }, 0.25)
+			tween(tipStroke, { Transparency = 0.5 }, 0.25)
+			tween(tipLabel, { TextTransparency = 0 }, 0.25)
 		end)
 		btn.MouseLeave:Connect(function()
 			tipToken += 1
 			local mine = tipToken
-			tween(tip, { GroupTransparency = 1 }, 0.15).Completed:Once(function()
+			tween(tip, { BackgroundTransparency = 1 }, 0.15)
+			tween(tipStroke, { Transparency = 1 }, 0.15)
+			tween(tipLabel, { TextTransparency = 1 }, 0.15).Completed:Once(function()
 				if mine == tipToken then
 					tip.Visible = false
 				end
@@ -555,9 +616,9 @@ function Library.new(opts)
 				tween(main, {
 					Position = UDim2.new(
 						startPos.X.Scale,
-						startPos.X.Offset + d.X,
+						startPos.X.Offset + math.floor(d.X),
 						startPos.Y.Scale,
-						startPos.Y.Offset + d.Y
+						startPos.Y.Offset + math.floor(d.Y)
 					),
 				}, 0.09, Enum.EasingStyle.Linear)
 			end
@@ -598,8 +659,8 @@ function Library.new(opts)
 		end)
 	)
 
+	fadeIn(collectFade(main), 0.45)
 	tween(scale, { Scale = 1 }, 0.6, Enum.EasingStyle.Back)
-	tween(main, { GroupTransparency = 0 }, 0.4)
 	if self.Blur then
 		tween(self.Blur, { Size = self.BlurSize }, 0.6)
 	end
@@ -611,22 +672,37 @@ function Library:Toggle(state)
 	if state == nil then
 		state = not self.Visible
 	end
+	if state == self.Visible then
+		return
+	end
 	self.Visible = state
 	if state then
 		self.Main.Visible = true
+		if self.Fading then
+			for _, it in ipairs(self.Fading) do
+				if it.obj.Parent then
+					tween(it.obj, { [it.prop] = it.value }, 0.3)
+				end
+			end
+			self.Fading = nil
+		else
+			fadeIn(collectFade(self.Main), 0.35)
+		end
 		tween(self.Scale, { Scale = 1 }, 0.5, Enum.EasingStyle.Back)
-		tween(self.Main, { GroupTransparency = 0 }, 0.3)
 		if self.Blur then
 			tween(self.Blur, { Size = self.BlurSize }, 0.5)
 		end
 	else
-		tween(self.Scale, { Scale = 0.92 }, 0.3)
-		local t = tween(self.Main, { GroupTransparency = 1 }, 0.25)
+		self.Fading = collectFade(self.Main)
+		fadeOut(self.Fading, 0.25)
+		tween(self.Scale, { Scale = 0.94 }, 0.3)
 		if self.Blur then
 			tween(self.Blur, { Size = 0 }, 0.4)
 		end
-		t.Completed:Once(function()
-			if not self.Visible then
+		task.delay(0.3, function()
+			if not self.Visible and self.Fading then
+				restore(self.Fading)
+				self.Fading = nil
 				self.Main.Visible = false
 			end
 		end)
@@ -645,19 +721,24 @@ function Library:Minimize(state)
 	local pos = main.Position
 	if state then
 		self.FullH = main.AbsoluteSize.Y
-		local shift = (self.FullH - 52) / 2
+		local shift = math.floor((self.FullH - 52) / 2)
+		self.Shift = shift
 		tween(main, {
 			Size = UDim2.new(self.FullSize.X.Scale, self.FullSize.X.Offset, 0, 52),
 			Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset - shift),
 		}, 0.5)
 		self.MinButton.Text = "□"
+		self.Content.Visible = false
+		self.Rail.Visible = false
 	else
-		local shift = ((self.FullH or 420) - 52) / 2
+		local shift = self.Shift or 184
 		tween(main, {
 			Size = self.FullSize,
 			Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset + shift),
 		}, 0.5, Enum.EasingStyle.Back)
 		self.MinButton.Text = "–"
+		self.Content.Visible = true
+		self.Rail.Visible = true
 	end
 end
 
@@ -692,9 +773,9 @@ local function activateTab(window, tab)
 	tab.SetColor(WHITE)
 
 	tab.Page.Position = UDim2.fromOffset(0, 16)
-	tab.Page.GroupTransparency = 1
 	tab.Page.Visible = true
-	tween(tab.Page, { Position = UDim2.fromOffset(0, 0), GroupTransparency = 0 }, 0.45)
+	fadeIn(collectFade(tab.Page), 0.45)
+	tween(tab.Page, { Position = UDim2.fromOffset(0, 0) }, 0.45)
 end
 
 function Library:NewTab(o)
@@ -730,7 +811,7 @@ function Library:NewTab(o)
 		local g = label({
 			Text = string.upper(string.sub(o.Title or "?", 1, 1)),
 			Font = Enum.Font.GothamBold,
-			TextSize = 17,
+			TextSize = 18,
 			TextColor3 = Theme.SubText,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Size = UDim2.fromScale(1, 1),
@@ -754,7 +835,7 @@ function Library:NewTab(o)
 	end)
 	self:HookTip(button, o.Title or "Tab")
 
-	local page = create("CanvasGroup", {
+	local page = create("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -763,7 +844,7 @@ function Library:NewTab(o)
 	local heading = label({
 		Text = o.Title or "Tab",
 		Font = Enum.Font.GothamBold,
-		TextSize = 19,
+		TextSize = 20,
 		TextColor3 = WHITE,
 		Position = UDim2.fromOffset(2, 0),
 		Size = UDim2.new(1, -8, 0, 26),
@@ -834,7 +915,6 @@ function Container:NewSection(o)
 	label({
 		Text = o.Title or "Section",
 		Font = Enum.Font.GothamBold,
-		TextSize = 13,
 		Position = UDim2.new(0, 14, 0, 0),
 		Size = UDim2.new(1, -14, 1, -2),
 		TextYAlignment = Enum.TextYAlignment.Bottom,
@@ -849,7 +929,7 @@ function Container:NewLabel(text)
 	end
 	local l = label({
 		Text = tostring(text or ""),
-		TextSize = 12,
+		TextSize = 13,
 		TextColor3 = Theme.SubText,
 		TextWrapped = true,
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -869,7 +949,8 @@ function Container:NewButton(o)
 	o = o or {}
 	local hasDesc = o.Description and o.Description ~= ""
 	local solid = o.Style == "Solid"
-	local row, scale, line = newRow(self, hasDesc and 54 or 40)
+	local row, line = newRow(self, hasDesc and 54 or 40)
+	local scale = create("UIScale", { Parent = row })
 	local baseWash = solid and 0.12 or 0.84
 	local hoverWash = solid and 0 or 0.65
 	local baseLine = solid and 1 or 0.6
@@ -896,7 +977,7 @@ function Container:NewButton(o)
 	if hasDesc then
 		label({
 			Text = o.Description,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = Theme.SubText,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Position = UDim2.new(0, 0, 0, 28),
@@ -939,7 +1020,7 @@ function Container:NewToggle(o)
 	o = o or {}
 	local state = o.Default or false
 	local hasDesc = o.Description and o.Description ~= ""
-	local row, _, line = newRow(self, hasDesc and 54 or 40)
+	local row, line = newRow(self, hasDesc and 54 or 40)
 	titleAndDesc(row, o, "Toggle", 84)
 
 	local switch = create("Frame", {
@@ -1033,7 +1114,7 @@ function Container:NewSlider(o)
 	end
 
 	local value = math.clamp(o.Default or min, min, max)
-	local row, _, line = newRow(self, 68)
+	local row, line = newRow(self, 68)
 	label({
 		Text = o.Title or "Slider",
 		Font = Enum.Font.GothamBold,
@@ -1046,7 +1127,7 @@ function Container:NewSlider(o)
 	local box = create("TextBox", {
 		Text = fmt(value),
 		Font = Enum.Font.GothamBold,
-		TextSize = 12,
+		TextSize = 13,
 		TextColor3 = Theme.Text,
 		BackgroundColor3 = Theme.Field,
 		BackgroundTransparency = 0.35,
@@ -1103,7 +1184,7 @@ function Container:NewSlider(o)
 	local knobRing = stroke(knob, 2.5, 1, true)
 
 	local bubble = create("Frame", {
-		Size = UDim2.fromOffset(54, 22),
+		Size = UDim2.fromOffset(56, 24),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0, -2),
 		BackgroundColor3 = WHITE,
@@ -1116,7 +1197,7 @@ function Container:NewSlider(o)
 	local bubbleText = label({
 		Text = fmt(value),
 		Font = Enum.Font.GothamBold,
-		TextSize = 11,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
@@ -1207,18 +1288,18 @@ function Container:NewKeybind(o)
 	local window = self.Window
 
 	local hasDesc = o.Description and o.Description ~= ""
-	local row, _, line = newRow(self, hasDesc and 54 or 40)
-	titleAndDesc(row, o, "Keybind", 130)
+	local row, line = newRow(self, hasDesc and 54 or 40)
+	titleAndDesc(row, o, "Keybind", 140)
 
 	local button = create("TextButton", {
 		Text = key.Name,
 		Font = Enum.Font.GothamBold,
-		TextSize = 11,
+		TextSize = 12,
 		TextColor3 = Theme.SubText,
 		BackgroundColor3 = Theme.Field,
 		BackgroundTransparency = 0.35,
 		AutoButtonColor = false,
-		Size = UDim2.fromOffset(92, 26),
+		Size = UDim2.fromOffset(100, 26),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Parent = row,
@@ -1304,8 +1385,6 @@ function Container:NewDropdown(o)
 	local fieldLine = stroke(field, 1, 0.82, true)
 	local valueLabel = label({
 		Text = current ~= nil and tostring(current) or "Select...",
-		Font = Enum.Font.GothamMedium,
-		TextSize = 12,
 		Position = UDim2.fromOffset(12, 0),
 		Size = UDim2.new(1, -40, 1, 0),
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1385,7 +1464,7 @@ function Container:NewDropdown(o)
 				BackgroundTransparency = 1,
 				Text = tostring(item),
 				Font = Enum.Font.GothamMedium,
-				TextSize = 12,
+				TextSize = 13,
 				TextColor3 = Theme.SubText,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				AutoButtonColor = false,
@@ -1460,7 +1539,7 @@ local function getHolder()
 		return NotifyHolder
 	end
 	local gui = create("ScreenGui", {
-		Name = "AuroraNotifications",
+		Name = "ZygardeNotifications",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		DisplayOrder = 100,
@@ -1501,7 +1580,7 @@ function Library.Notification()
 			Size = UDim2.fromScale(1, 1),
 			Position = UDim2.new(1, 40, 0, 0),
 			BackgroundColor3 = Theme.BackgroundBottom,
-			BackgroundTransparency = 0.12,
+			BackgroundTransparency = 0.1,
 			BorderSizePixel = 0,
 			ClipsDescendants = true,
 			Parent = wrapper,
@@ -1533,8 +1612,8 @@ function Library.Notification()
 		label({
 			Text = o.Title or "Notification",
 			Font = Enum.Font.GothamBold,
-			Position = UDim2.new(0, textX, 0, 10),
-			Size = UDim2.new(1, -textX - 10, 0, 18),
+			Position = UDim2.new(0, textX, 0, 9),
+			Size = UDim2.new(1, -textX - 10, 0, 20),
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Parent = card,
 		})
@@ -1544,8 +1623,8 @@ function Library.Notification()
 			TextColor3 = Theme.SubText,
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			Position = UDim2.new(0, textX, 0, 29),
-			Size = UDim2.new(1, -textX - 10, 0, 28),
+			Position = UDim2.new(0, textX, 0, 30),
+			Size = UDim2.new(1, -textX - 10, 0, 30),
 			Parent = card,
 		})
 
