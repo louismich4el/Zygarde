@@ -261,9 +261,8 @@ local function decimalsOf(n)
 end
 
 local function nextOrder(self)
-	local root = self.Root
-	root.Order += 1
-	return root.Order
+	self.Order = self.Order + 1
+	return (self.Base or 0) + self.Order
 end
 
 local function collectFade(root)
@@ -368,8 +367,57 @@ local function titleAndDesc(row, o, defaultTitle, rightPad)
 	return hasDesc
 end
 
+local Denied = {}
+setmetatable(Denied, {
+	__index = function()
+		return function()
+			return Denied
+		end
+	end,
+})
+Library.Denied = Denied
+
+function Library.IsWhitelisted(list)
+	local player = Players.LocalPlayer
+	if not player then
+		return false
+	end
+	local users = list
+	if type(list) == "table" and type(list.Users) == "table" then
+		users = list.Users
+	end
+	if type(users) ~= "table" then
+		return false
+	end
+	local name = string.lower(player.Name)
+	for _, entry in ipairs(users) do
+		if type(entry) == "number" then
+			if entry == player.UserId then
+				return true
+			end
+		else
+			local text = string.lower(tostring(entry))
+			if text == name or text == tostring(player.UserId) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function Library.new(opts)
 	opts = opts or {}
+	if opts.Whitelist ~= nil and not Library.IsWhitelisted(opts.Whitelist) then
+		local rule = type(opts.Whitelist) == "table" and opts.Whitelist or {}
+		Library.Notification().new({
+			Title = opts.Title or "Zygarde",
+			Description = rule.Message or "You are not whitelisted to use this script.",
+			Duration = 6,
+			Icon = "lock",
+		})
+		fire(rule.OnDenied, Players.LocalPlayer)
+		return Denied
+	end
 	applyTheme(opts.Theme)
 	local baseName = opts.Name or "ZygardeUI"
 
@@ -1141,7 +1189,13 @@ local function createTab(window, o, isSettings)
 		Parent = page,
 	})
 	create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-	create("UIPadding", { PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), Parent = list })
+	create("UIPadding", {
+		PaddingLeft = UDim.new(0, 2),
+		PaddingTop = UDim.new(0, 2),
+		PaddingRight = UDim.new(0, 8),
+		PaddingBottom = UDim.new(0, 8),
+		Parent = list,
+	})
 
 	tab.List, tab.Page, tab.Button = list, page, button
 	if not isSettings then
@@ -1387,9 +1441,9 @@ function Library:SetAutoload(name)
 	return ok
 end
 
-function Library:LoadAutoConfig()
+function Library:GetAutoload()
 	if not self.ConfigSupported then
-		return false
+		return nil
 	end
 	local name
 	pcall(function()
@@ -1398,13 +1452,21 @@ function Library:LoadAutoConfig()
 		end
 	end)
 	if not name or name == "" then
+		return nil
+	end
+	return name
+end
+
+function Library:LoadAutoConfig()
+	local name = self:GetAutoload()
+	if not name then
 		return false
 	end
 	local loaded = self:LoadConfig(name)
 	if loaded and self.ConfigUI then
 		self.ConfigUI.list:Refresh(self:ListConfigs())
 		self.ConfigUI.list:Set(name, true)
-		self.ConfigUI.auto:Set(true, true)
+		self.ConfigUI.sync()
 	end
 	return loaded
 end
@@ -1471,7 +1533,16 @@ function Library:BuildSettings()
 		Title = "Saved configs",
 		Data = self:ListConfigs(),
 	})
-	local autoToggle
+	local autoDropdown
+
+	local function sync()
+		local names = { "None" }
+		for _, n in ipairs(self:ListConfigs()) do
+			names[#names + 1] = n
+		end
+		autoDropdown:Refresh(names)
+		autoDropdown:Set(self:GetAutoload() or "None", true)
+	end
 
 	config:NewButton({
 		Title = "Create config",
@@ -1483,6 +1554,7 @@ function Library:BuildSettings()
 			elseif self:SaveConfig(name) then
 				list:Refresh(self:ListConfigs())
 				list:Set(name, true)
+				sync()
 				say("Saved " .. name)
 			else
 				say("Could not save " .. name)
@@ -1523,8 +1595,12 @@ function Library:BuildSettings()
 			if not name then
 				say("Select a config first")
 			elseif self:DeleteConfig(name) then
+				if self:GetAutoload() == name then
+					self:SetAutoload(nil)
+				end
 				list:Refresh(self:ListConfigs())
 				list:Set(nil, true)
+				sync()
 				say("Deleted " .. name)
 			else
 				say("Could not delete " .. name)
@@ -1535,27 +1611,26 @@ function Library:BuildSettings()
 		Title = "Refresh list",
 		Callback = function()
 			list:Refresh(self:ListConfigs())
+			sync()
 		end,
 	})
-	autoToggle = config:NewToggle({
-		Title = "Load selected config on startup",
-		Description = "Applies it automatically the next time the script runs",
-		Callback = function(state)
-			if state then
-				local name = list:Get()
-				if name then
-					self:SetAutoload(name)
-					say("Autoload set to " .. name)
-				else
-					autoToggle:Set(false, true)
-					say("Select a config first")
-				end
-			else
+
+	config:NewLabel("Autoload applies the chosen config every time the script starts.")
+	autoDropdown = config:NewDropdown({
+		Title = "Autoload config",
+		Data = { "None" },
+		Callback = function(name)
+			if name == "None" then
 				self:SetAutoload(nil)
+				say("Autoload turned off")
+			else
+				self:SetAutoload(name)
+				say("Autoload set to " .. name)
 			end
 		end,
 	})
-	self.ConfigUI = { list = list, auto = autoToggle }
+	sync()
+	self.ConfigUI = { list = list, sync = sync }
 end
 
 function Container:NewSection(o)
@@ -1563,11 +1638,20 @@ function Container:NewSection(o)
 		o = { Title = o }
 	end
 	o = o or {}
-	local section = setmetatable({ Window = self.Window, Root = self.Root, List = self.List }, Container)
+	local root = self.Root
+	root.SectionCount = (root.SectionCount or 0) + 1
+	local base = root.SectionCount * 10000
+	local section = setmetatable({
+		Window = self.Window,
+		Root = root,
+		List = self.List,
+		Order = 0,
+		Base = base,
+	}, Container)
 	local wrap = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 34),
 		BackgroundTransparency = 1,
-		LayoutOrder = nextOrder(self),
+		LayoutOrder = base,
 		Parent = self.List,
 	})
 	local bar = create("Frame", {
@@ -2088,7 +2172,16 @@ end
 function Container:NewDropdown(o)
 	o = o or {}
 	local data = o.Data or {}
+	local multi = o.Multi == true
 	local current = o.Default
+	local chosen = {}
+	if multi then
+		current = nil
+		local defaults = type(o.Default) == "table" and o.Default or (o.Default ~= nil and { o.Default } or {})
+		for _, v in ipairs(defaults) do
+			chosen[v] = true
+		end
+	end
 	local open = false
 	local ITEM_H, GAP, COLLAPSED = 30, 4, 72
 
@@ -2125,7 +2218,7 @@ function Container:NewDropdown(o)
 	corner(field, 9)
 	local fieldLine = stroke(field, 1, 0.82, true)
 	local valueLabel = label({
-		Text = current ~= nil and tostring(current) or "Select...",
+		Text = "Select...",
 		Position = UDim2.fromOffset(12, 0),
 		Size = UDim2.new(1, -40, 1, 0),
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -2167,20 +2260,45 @@ function Container:NewDropdown(o)
 	local buttons = {}
 	local api = {}
 
+	local function selectedList()
+		local out = {}
+		for _, item in ipairs(data) do
+			if chosen[item] then
+				out[#out + 1] = item
+			end
+		end
+		return out
+	end
+
+	local function isSelected(item)
+		if multi then
+			return chosen[item] == true
+		end
+		return item == current
+	end
+
 	local function listHeight()
 		return math.min(#data, 5) * (ITEM_H + GAP)
 	end
 
 	local function paint()
 		for _, entry in ipairs(buttons) do
-			local selected = entry.item == current
+			local selected = isSelected(entry.item)
 			tween(entry.button, {
 				TextColor3 = selected and WHITE or Theme.SubText,
 				BackgroundTransparency = selected and 0.5 or 1,
 			}, 0.2)
 			tween(entry.dot, { BackgroundTransparency = selected and 0 or 1 }, 0.25)
 		end
-		valueLabel.Text = current ~= nil and tostring(current) or "Select..."
+		if multi then
+			local names = {}
+			for i, item in ipairs(selectedList()) do
+				names[i] = tostring(item)
+			end
+			valueLabel.Text = #names > 0 and table.concat(names, ", ") or "None selected"
+		else
+			valueLabel.Text = current ~= nil and tostring(current) or "Select..."
+		end
 	end
 
 	local function setOpen(state)
@@ -2226,18 +2344,24 @@ function Container:NewDropdown(o)
 			corner(dot, 4)
 			gradient(dot, 45)
 			b.MouseEnter:Connect(function()
-				if item ~= current then
+				if not isSelected(item) then
 					tween(b, { TextColor3 = Theme.Text, BackgroundTransparency = 0.7 }, 0.15)
 				end
 			end)
 			b.MouseLeave:Connect(function()
-				if item ~= current then
+				if not isSelected(item) then
 					tween(b, { TextColor3 = Theme.SubText, BackgroundTransparency = 1 }, 0.15)
 				end
 			end)
 			b.MouseButton1Click:Connect(function()
-				api:Set(item)
-				setOpen(false)
+				if multi then
+					chosen[item] = not chosen[item] or nil
+					paint()
+					fire(o.Callback, selectedList())
+				else
+					api:Set(item)
+					setOpen(false)
+				end
 			end)
 			table.insert(buttons, { button = b, item = item, dot = dot })
 		end
@@ -2248,6 +2372,18 @@ function Container:NewDropdown(o)
 	end
 
 	function api:Set(item, silent)
+		if multi then
+			chosen = {}
+			local values = type(item) == "table" and item or (item ~= nil and { item } or {})
+			for _, v in ipairs(values) do
+				chosen[v] = true
+			end
+			paint()
+			if not silent then
+				fire(o.Callback, selectedList())
+			end
+			return
+		end
 		current = item
 		paint()
 		if not silent then
@@ -2255,6 +2391,9 @@ function Container:NewDropdown(o)
 		end
 	end
 	function api:Get()
+		if multi then
+			return selectedList()
+		end
 		return current
 	end
 	function api:Refresh(newData)
@@ -2266,7 +2405,11 @@ function Container:NewDropdown(o)
 		setOpen(not open)
 	end)
 	rebuild()
-	if current ~= nil then
+	if multi then
+		if o.Default ~= nil then
+			fire(o.Callback, selectedList())
+		end
+	elseif current ~= nil then
 		fire(o.Callback, current)
 	end
 	registerFlag(self.Window, o.Flag, "dropdown", api)
