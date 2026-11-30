@@ -3,7 +3,6 @@ local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
-local Lighting = game:GetService("Lighting")
 
 local Library = {}
 Library.__index = Library
@@ -306,8 +305,9 @@ function Library.new(opts)
 	local self = setmetatable({
 		Tabs = {},
 		Current = nil,
-		Visible = true,
-		Minimized = false,
+		State = "open",
+		WindowShown = true,
+		BoxShown = false,
 		Connections = {},
 	}, Library)
 
@@ -319,17 +319,6 @@ function Library.new(opts)
 	})
 	mount(gui)
 	self.Gui = gui
-
-	if opts.Blur ~= false then
-		pcall(function()
-			local blur = Instance.new("BlurEffect")
-			blur.Name = baseName .. "Blur"
-			blur.Size = 0
-			blur.Parent = Lighting
-			self.Blur = blur
-		end)
-	end
-	self.BlurSize = opts.BlurSize or 14
 
 	local fullSize = opts.Size or UDim2.fromOffset(660, 420)
 	self.FullSize = fullSize
@@ -361,19 +350,15 @@ function Library.new(opts)
 	local bg = create("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = WHITE,
-		BackgroundTransparency = opts.Transparency or 0.2,
+		BackgroundTransparency = opts.Transparency or 0,
 		BorderSizePixel = 0,
 		Parent = main,
 	})
 	corner(bg, 18)
-	local bgGradient = create("UIGradient", {
+	create("UIGradient", {
 		Color = ColorSequence.new(Theme.BackgroundTop, Theme.BackgroundBottom),
 		Rotation = 90,
 		Parent = bg,
-	})
-	bgGradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(1, 0.15),
 	})
 
 	local topbar = create("Frame", {
@@ -423,13 +408,20 @@ function Library.new(opts)
 		local img = asset(id)
 		logo.Image = img or ""
 		logo.Visible = img ~= nil
-		if self.MobileLogo then
-			self.MobileLogo.Image = img or ""
+		local parts = self.BoxParts
+		if parts then
+			parts.logo.Image = img or ""
+			parts.logo.Visible = img ~= nil
+			parts.letter.Visible = img == nil
 		end
 		layoutHeader()
 	end
 	function self:SetTitle(text)
 		title.Text = tostring(text)
+		local parts = self.BoxParts
+		if parts then
+			parts.letter.Text = string.upper(string.sub(title.Text, 1, 1))
+		end
 		layoutHeader()
 	end
 	self:SetLogo(opts.Logo)
@@ -459,12 +451,15 @@ function Library.new(opts)
 	end
 	local closeBtn = topButton("×", -14)
 	local minBtn = topButton("–", -48)
-	self.MinButton = minBtn
 	closeBtn.MouseButton1Click:Connect(function()
-		self:Toggle(false)
+		if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+			self:SetState("box")
+		else
+			self:SetState("hidden")
+		end
 	end)
 	minBtn.MouseButton1Click:Connect(function()
-		self:Minimize()
+		self:SetState("box")
 	end)
 
 	local rail = create("Frame", {
@@ -630,116 +625,279 @@ function Library.new(opts)
 		self.Connections,
 		UserInputService.InputBegan:Connect(function(input, processed)
 			if not processed and input.KeyCode == toggleKey then
-				self:Toggle()
+				if self.State == "open" then
+					self:SetState("box")
+				else
+					self:SetState("open")
+				end
 			end
 		end)
 	)
 
-	if opts.MobileButton ~= false and UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-		local mb = create("ImageButton", {
-			Size = UDim2.fromOffset(44, 44),
-			Position = UDim2.fromOffset(12, 70),
-			BackgroundColor3 = Theme.BackgroundBottom,
-			Image = asset(opts.Logo) or "",
-			AutoButtonColor = false,
-			Parent = gui,
-		})
-		corner(mb, 22)
-		stroke(mb, 2, 0.1, true)
-		mb.MouseButton1Click:Connect(function()
-			self:Toggle()
+	local BOX = 52
+	local box = create("Frame", {
+		Name = "Box",
+		Size = UDim2.fromOffset(BOX, BOX),
+		Position = UDim2.fromOffset(16, 80),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		Visible = false,
+		Parent = gui,
+	})
+	corner(box, 16)
+	create("UIGradient", {
+		Color = ColorSequence.new(Theme.BackgroundTop, Theme.BackgroundBottom),
+		Rotation = 90,
+		Parent = box,
+	})
+	local boxScale = create("UIScale", { Scale = 0.4, Parent = box })
+	local boxRing = stroke(box, 2, 0.1, true)
+	local boxRingGradient = boxRing:FindFirstChildOfClass("UIGradient")
+	local boxLogo = create("ImageLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(34, 34),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		ScaleType = Enum.ScaleType.Fit,
+		Visible = false,
+		Parent = box,
+	})
+	corner(boxLogo, 9)
+	local boxLetter = label({
+		Text = string.upper(string.sub(title.Text, 1, 1)),
+		Font = Enum.Font.GothamBold,
+		TextSize = 24,
+		TextColor3 = WHITE,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.fromScale(1, 1),
+		Parent = box,
+	})
+	gradient(boxLetter, 45)
+	local boxHit = create("TextButton", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		Parent = box,
+	})
+	self.BoxParts = { frame = box, scale = boxScale, ring = boxRing, logo = boxLogo, letter = boxLetter }
+	self:SetLogo(opts.Logo)
+
+	local boxDrag = { active = false, moved = false }
+	boxHit.InputBegan:Connect(function(input)
+		if isPress(input) then
+			boxDrag.active, boxDrag.moved = true, false
+			boxDrag.start, boxDrag.pos = input.Position, box.Position
+			tween(boxScale, { Scale = 0.94 }, 0.1)
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End and boxDrag.active then
+					boxDrag.active = false
+					tween(boxScale, { Scale = 1 }, 0.3, Enum.EasingStyle.Back)
+					if not boxDrag.moved then
+						self:SetState("open")
+					end
+				end
+			end)
+		end
+	end)
+	boxHit.MouseEnter:Connect(function()
+		if not boxDrag.active then
+			tween(boxScale, { Scale = 1.08 }, 0.2, Enum.EasingStyle.Back)
+		end
+	end)
+	boxHit.MouseLeave:Connect(function()
+		if not boxDrag.active then
+			tween(boxScale, { Scale = 1 }, 0.25)
+		end
+	end)
+	table.insert(
+		self.Connections,
+		UserInputService.InputChanged:Connect(function(input)
+			if boxDrag.active and isMove(input) then
+				local d = input.Position - boxDrag.start
+				if d.Magnitude > 6 then
+					boxDrag.moved = true
+				end
+				if boxDrag.moved then
+					local cam = workspace.CurrentCamera
+					local size = cam and cam.ViewportSize or Vector2.new(1280, 720)
+					local x = math.clamp(boxDrag.pos.X.Offset + math.floor(d.X), 0, size.X - BOX)
+					local y = math.clamp(boxDrag.pos.Y.Offset + math.floor(d.Y), 0, size.Y - BOX)
+					tween(box, { Position = UDim2.fromOffset(x, y) }, 0.09, Enum.EasingStyle.Linear)
+				end
+			end
 		end)
-		self.MobileLogo = mb
-	end
+	)
 
 	table.insert(
 		self.Connections,
 		RunService.Heartbeat:Connect(function()
 			borderGradient.Rotation = (os.clock() * 25) % 360
+			boxRingGradient.Rotation = (os.clock() * 60) % 360
 		end)
 	)
 
 	fadeIn(collectFade(main), 0.45)
 	tween(scale, { Scale = 1 }, 0.6, Enum.EasingStyle.Back)
-	if self.Blur then
-		tween(self.Blur, { Size = self.BlurSize }, 0.6)
-	end
 
 	return self
 end
 
-function Library:Toggle(state)
-	if state == nil then
-		state = not self.Visible
-	end
-	if state == self.Visible then
+local BOX_SIZE = 52
+
+local function placeBox(self, x, y)
+	local camera = workspace.CurrentCamera
+	local size = camera and camera.ViewportSize or Vector2.new(1280, 720)
+	x = math.clamp(math.floor(x), 0, size.X - BOX_SIZE)
+	y = math.clamp(math.floor(y), 0, size.Y - BOX_SIZE)
+	self.BoxParts.frame.Position = UDim2.fromOffset(x, y)
+end
+
+local function boxCenter(self)
+	local p = self.BoxParts.frame.Position
+	return UDim2.fromOffset(p.X.Offset + BOX_SIZE / 2, p.Y.Offset + BOX_SIZE / 2)
+end
+
+local function showBox(self)
+	if self.BoxShown then
 		return
 	end
-	self.Visible = state
-	if state then
-		self.Main.Visible = true
-		if self.Fading then
-			for _, it in ipairs(self.Fading) do
-				if it.obj.Parent then
-					tween(it.obj, { [it.prop] = it.value }, 0.3)
-				end
-			end
-			self.Fading = nil
-		else
-			fadeIn(collectFade(self.Main), 0.35)
+	self.BoxShown = true
+	self.BoxToken = (self.BoxToken or 0) + 1
+	local b = self.BoxParts
+	b.frame.Visible = true
+	b.scale.Scale = 0.4
+	b.frame.BackgroundTransparency = 1
+	b.ring.Transparency = 1
+	b.logo.ImageTransparency = 1
+	b.letter.TextTransparency = 1
+	tween(b.scale, { Scale = 1 }, 0.5, Enum.EasingStyle.Back)
+	tween(b.frame, { BackgroundTransparency = 0 }, 0.3)
+	tween(b.ring, { Transparency = 0.1 }, 0.3)
+	tween(b.logo, { ImageTransparency = 0 }, 0.3)
+	tween(b.letter, { TextTransparency = 0 }, 0.3)
+end
+
+local function hideBox(self)
+	if not self.BoxShown then
+		return
+	end
+	self.BoxShown = false
+	self.BoxToken = (self.BoxToken or 0) + 1
+	local token = self.BoxToken
+	local b = self.BoxParts
+	tween(b.scale, { Scale = 0.4 }, 0.25)
+	tween(b.frame, { BackgroundTransparency = 1 }, 0.25)
+	tween(b.ring, { Transparency = 1 }, 0.25)
+	tween(b.logo, { ImageTransparency = 1 }, 0.25)
+	tween(b.letter, { TextTransparency = 1 }, 0.25)
+	task.delay(0.3, function()
+		if self.BoxToken == token and not self.BoxShown then
+			b.frame.Visible = false
 		end
-		tween(self.Scale, { Scale = 1 }, 0.5, Enum.EasingStyle.Back)
-		if self.Blur then
-			tween(self.Blur, { Size = self.BlurSize }, 0.5)
+	end)
+end
+
+local function showWindow(self, center)
+	if self.WindowShown then
+		return
+	end
+	self.WindowShown = true
+	self.HideToken = (self.HideToken or 0) + 1
+	local main = self.Main
+	main.Visible = true
+	if self.Fading then
+		for _, it in ipairs(self.Fading) do
+			if it.obj.Parent then
+				tween(it.obj, { [it.prop] = it.value }, 0.35)
+			end
+		end
+		self.Fading = nil
+	else
+		fadeIn(collectFade(main), 0.4)
+	end
+	if center then
+		main.Position = center
+		self.Scale.Scale = 0.12
+	end
+	tween(main, { Position = self.OpenPos or main.Position }, 0.55)
+	tween(self.Scale, { Scale = 1 }, 0.55, Enum.EasingStyle.Back)
+end
+
+local function hideWindow(self, center)
+	if not self.WindowShown then
+		return
+	end
+	self.WindowShown = false
+	local main = self.Main
+	self.OpenPos = main.Position
+	self.Fading = collectFade(main)
+	fadeOut(self.Fading, 0.3)
+	if center then
+		tween(main, { Position = center }, 0.4)
+		tween(self.Scale, { Scale = 0.12 }, 0.4)
+	else
+		tween(self.Scale, { Scale = 0.94 }, 0.3)
+	end
+	self.HideToken = (self.HideToken or 0) + 1
+	local token = self.HideToken
+	task.delay(0.45, function()
+		if self.HideToken == token and not self.WindowShown and self.Fading then
+			restore(self.Fading)
+			self.Fading = nil
+			main.Visible = false
+			main.Position = self.OpenPos
+			self.Scale.Scale = 0.92
+		end
+	end)
+end
+
+function Library:SetState(state)
+	local prev = self.State
+	if state == prev then
+		return
+	end
+	self.State = state
+	if state == "open" then
+		local center
+		if prev == "box" then
+			center = boxCenter(self)
+		end
+		hideBox(self)
+		showWindow(self, center)
+	elseif state == "box" then
+		if prev == "open" then
+			local ap = self.Main.AbsolutePosition
+			placeBox(self, ap.X + 10, ap.Y + 10)
+			hideWindow(self, boxCenter(self))
+			task.delay(0.25, function()
+				if self.State == "box" then
+					showBox(self)
+				end
+			end)
+		else
+			showBox(self)
 		end
 	else
-		self.Fading = collectFade(self.Main)
-		fadeOut(self.Fading, 0.25)
-		tween(self.Scale, { Scale = 0.94 }, 0.3)
-		if self.Blur then
-			tween(self.Blur, { Size = 0 }, 0.4)
+		if prev == "open" then
+			hideWindow(self, nil)
+		else
+			hideBox(self)
 		end
-		task.delay(0.3, function()
-			if not self.Visible and self.Fading then
-				restore(self.Fading)
-				self.Fading = nil
-				self.Main.Visible = false
-			end
-		end)
 	end
+end
+
+function Library:Toggle(state)
+	if state == nil then
+		state = self.State ~= "open"
+	end
+	self:SetState(state and "open" or "hidden")
 end
 
 function Library:Minimize(state)
 	if state == nil then
-		state = not self.Minimized
+		state = self.State == "open"
 	end
-	if state == self.Minimized then
-		return
-	end
-	self.Minimized = state
-	local main = self.Main
-	local pos = main.Position
-	if state then
-		self.FullH = main.AbsoluteSize.Y
-		local shift = math.floor((self.FullH - 52) / 2)
-		self.Shift = shift
-		tween(main, {
-			Size = UDim2.new(self.FullSize.X.Scale, self.FullSize.X.Offset, 0, 52),
-			Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset - shift),
-		}, 0.5)
-		self.MinButton.Text = "□"
-		self.Content.Visible = false
-		self.Rail.Visible = false
-	else
-		local shift = self.Shift or 184
-		tween(main, {
-			Size = self.FullSize,
-			Position = UDim2.new(pos.X.Scale, pos.X.Offset, pos.Y.Scale, pos.Y.Offset + shift),
-		}, 0.5, Enum.EasingStyle.Back)
-		self.MinButton.Text = "–"
-		self.Content.Visible = true
-		self.Rail.Visible = true
-	end
+	self:SetState(state and "box" or "open")
 end
 
 function Library:Notify(o)
@@ -749,9 +907,6 @@ end
 function Library:Destroy()
 	for _, c in ipairs(self.Connections) do
 		c:Disconnect()
-	end
-	if self.Blur then
-		self.Blur:Destroy()
 	end
 	self.Gui:Destroy()
 end
