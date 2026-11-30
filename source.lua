@@ -1052,15 +1052,15 @@ function Container:NewSection(o)
 	o = o or {}
 	local section = setmetatable({ Window = self.Window, Root = self.Root, List = self.List }, Container)
 	local wrap = create("Frame", {
-		Size = UDim2.new(1, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, 34),
 		BackgroundTransparency = 1,
 		LayoutOrder = nextOrder(self),
 		Parent = self.List,
 	})
 	local bar = create("Frame", {
 		Size = UDim2.fromOffset(3, 14),
-		Position = UDim2.new(0, 2, 1, -8),
-		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromOffset(2, 22),
+		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
 		Parent = wrap,
@@ -1070,9 +1070,9 @@ function Container:NewSection(o)
 	label({
 		Text = o.Title or "Section",
 		Font = Enum.Font.GothamBold,
-		Position = UDim2.new(0, 14, 0, 0),
-		Size = UDim2.new(1, -14, 1, -2),
-		TextYAlignment = Enum.TextYAlignment.Bottom,
+		Position = UDim2.fromOffset(14, 11),
+		Size = UDim2.new(1, -14, 0, 22),
+		TextYAlignment = Enum.TextYAlignment.Center,
 		Parent = wrap,
 	})
 	return section
@@ -1103,13 +1103,28 @@ Container.NewTitle = Container.NewLabel
 function Container:NewButton(o)
 	o = o or {}
 	local hasDesc = o.Description and o.Description ~= ""
-	local solid = o.Style == "Solid"
+	local style = o.Style or "Default"
+	local filled = style == "Solid" or style == "Danger"
 	local row, line = newRow(self, hasDesc and 54 or 40)
 	local scale = create("UIScale", { Parent = row })
-	local baseWash = solid and 0.12 or 0.84
-	local hoverWash = solid and 0 or 0.65
-	local baseLine = solid and 1 or 0.6
+	local baseWash = filled and 0.1 or 0.84
+	local hoverWash = filled and 0 or 0.65
+	local baseLine = 0.6
+	local hoverLine = filled and 0.25 or 0.2
 	line.Transparency = baseLine
+	local fillA, fillB
+	if style == "Solid" then
+		fillA = Theme.AccentA:Lerp(Theme.Field, 0.5)
+		fillB = Theme.AccentB:Lerp(Theme.Field, 0.5)
+	elseif style == "Danger" then
+		local redA, redB = Color3.fromRGB(239, 68, 68), Color3.fromRGB(251, 113, 133)
+		fillA = redA:Lerp(Theme.Field, 0.45)
+		fillB = redB:Lerp(Theme.Field, 0.45)
+		local lineGradient = line:FindFirstChildOfClass("UIGradient")
+		if lineGradient then
+			lineGradient.Color = ColorSequence.new(redA, redB)
+		end
+	end
 
 	local wash = create("Frame", {
 		Size = UDim2.fromScale(1, 1),
@@ -1120,6 +1135,9 @@ function Container:NewButton(o)
 	})
 	corner(wash, 12)
 	local washGradient = gradient(wash, 0)
+	if fillA then
+		washGradient.Color = ColorSequence.new(fillA, fillB)
+	end
 
 	label({
 		Text = o.Title or "Button",
@@ -1133,7 +1151,8 @@ function Container:NewButton(o)
 		label({
 			Text = o.Description,
 			TextSize = 12,
-			TextColor3 = Theme.SubText,
+			TextColor3 = filled and Theme.Text or Theme.SubText,
+			TextTransparency = filled and 0.25 or 0,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			Position = UDim2.new(0, 0, 0, 28),
 			Size = UDim2.new(1, 0, 0, 16),
@@ -1149,7 +1168,7 @@ function Container:NewButton(o)
 	})
 	hit.MouseEnter:Connect(function()
 		tween(wash, { BackgroundTransparency = hoverWash }, 0.25)
-		tween(line, { Transparency = solid and 1 or 0.2 }, 0.25)
+		tween(line, { Transparency = hoverLine }, 0.25)
 		tween(washGradient, { Rotation = 30 }, 0.5)
 	end)
 	hit.MouseLeave:Connect(function()
@@ -1164,7 +1183,7 @@ function Container:NewButton(o)
 		tween(scale, { Scale = 1 }, 0.35, Enum.EasingStyle.Back)
 	end)
 	hit.MouseButton1Click:Connect(function()
-		tween(wash, { BackgroundTransparency = 0.4 }, 0.08).Completed:Once(function()
+		tween(wash, { BackgroundTransparency = filled and 0.3 or 0.4 }, 0.08).Completed:Once(function()
 			tween(wash, { BackgroundTransparency = hoverWash }, 0.35)
 		end)
 		fire(o.Callback)
