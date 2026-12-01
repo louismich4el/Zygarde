@@ -16,67 +16,89 @@ local Presets = {
 		Tint = Color3.fromRGB(8, 22, 15),
 		AccentA = Color3.fromRGB(0, 200, 110),
 		AccentB = Color3.fromRGB(150, 240, 60),
+		Text = Color3.fromRGB(234, 255, 242),
+		SubText = Color3.fromRGB(128, 196, 158),
+	},
+	Cyberware = {
+		Tint = Color3.fromRGB(34, 8, 10),
+		AccentA = Color3.fromRGB(255, 40, 56),
+		AccentB = Color3.fromRGB(255, 196, 0),
+		Text = Color3.fromRGB(255, 228, 224),
+		SubText = Color3.fromRGB(92, 214, 210),
+	},
+	Sakura = {
+		Tint = Color3.fromRGB(36, 16, 26),
+		AccentA = Color3.fromRGB(240, 98, 168),
+		AccentB = Color3.fromRGB(251, 176, 214),
+		Text = Color3.fromRGB(255, 240, 247),
+		SubText = Color3.fromRGB(222, 160, 190),
+	},
+	Crimson = {
+		Tint = Color3.fromRGB(30, 8, 12),
+		AccentA = Color3.fromRGB(200, 16, 46),
+		AccentB = Color3.fromRGB(251, 113, 133),
+		Text = Color3.fromRGB(255, 236, 238),
+		SubText = Color3.fromRGB(214, 150, 160),
 	},
 	Aurora = {
 		Tint = Color3.fromRGB(14, 16, 28),
 		AccentA = Color3.fromRGB(45, 212, 255),
 		AccentB = Color3.fromRGB(168, 85, 247),
+		Text = Color3.fromRGB(238, 244, 255),
+		SubText = Color3.fromRGB(150, 170, 214),
 	},
-	Purple = {
-		Tint = Color3.fromRGB(20, 14, 34),
-		AccentA = Color3.fromRGB(139, 92, 246),
-		AccentB = Color3.fromRGB(236, 72, 153),
+	Ocean = {
+		Tint = Color3.fromRGB(8, 22, 34),
+		AccentA = Color3.fromRGB(14, 165, 233),
+		AccentB = Color3.fromRGB(45, 212, 191),
+		Text = Color3.fromRGB(232, 248, 255),
+		SubText = Color3.fromRGB(120, 184, 206),
 	},
-	Blue = {
-		Tint = Color3.fromRGB(11, 19, 36),
-		AccentA = Color3.fromRGB(56, 189, 248),
-		AccentB = Color3.fromRGB(99, 102, 241),
+	Midnight = {
+		Tint = Color3.fromRGB(10, 10, 22),
+		AccentA = Color3.fromRGB(129, 140, 248),
+		AccentB = Color3.fromRGB(196, 181, 253),
+		Text = Color3.fromRGB(238, 238, 255),
+		SubText = Color3.fromRGB(150, 150, 196),
 	},
 	Sunset = {
 		Tint = Color3.fromRGB(28, 14, 16),
 		AccentA = Color3.fromRGB(251, 146, 60),
 		AccentB = Color3.fromRGB(244, 63, 94),
+		Text = Color3.fromRGB(255, 242, 232),
+		SubText = Color3.fromRGB(214, 168, 140),
+	},
+	Purple = {
+		Tint = Color3.fromRGB(20, 14, 34),
+		AccentA = Color3.fromRGB(139, 92, 246),
+		AccentB = Color3.fromRGB(236, 72, 153),
+		Text = Color3.fromRGB(246, 238, 255),
+		SubText = Color3.fromRGB(186, 160, 222),
+	},
+	Blue = {
+		Tint = Color3.fromRGB(11, 19, 36),
+		AccentA = Color3.fromRGB(56, 189, 248),
+		AccentB = Color3.fromRGB(99, 102, 241),
+		Text = Color3.fromRGB(234, 244, 255),
+		SubText = Color3.fromRGB(132, 170, 214),
+	},
+	Gold = {
+		Tint = Color3.fromRGB(28, 22, 8),
+		AccentA = Color3.fromRGB(245, 158, 11),
+		AccentB = Color3.fromRGB(253, 224, 71),
+		Text = Color3.fromRGB(255, 248, 226),
+		SubText = Color3.fromRGB(206, 184, 120),
+	},
+	Mono = {
+		Tint = Color3.fromRGB(18, 18, 20),
+		AccentA = Color3.fromRGB(148, 153, 163),
+		AccentB = Color3.fromRGB(226, 229, 234),
+		Text = Color3.fromRGB(245, 245, 247),
+		SubText = Color3.fromRGB(160, 162, 168),
 	},
 }
-Presets.Sakura = {
-	Tint = Color3.fromRGB(34, 16, 26),
-	AccentA = Color3.fromRGB(244, 114, 182),
-	AccentB = Color3.fromRGB(251, 207, 232),
-}
-Presets.Crimson = {
-	Tint = Color3.fromRGB(30, 8, 12),
-	AccentA = Color3.fromRGB(200, 16, 46),
-	AccentB = Color3.fromRGB(251, 113, 133),
-}
-Presets.Ocean = {
-	Tint = Color3.fromRGB(8, 22, 34),
-	AccentA = Color3.fromRGB(14, 165, 233),
-	AccentB = Color3.fromRGB(45, 212, 191),
-}
-Presets.Midnight = {
-	Tint = Color3.fromRGB(10, 10, 22),
-	AccentA = Color3.fromRGB(129, 140, 248),
-	AccentB = Color3.fromRGB(196, 181, 253),
-}
-Presets.Gold = {
-	Tint = Color3.fromRGB(28, 22, 8),
-	AccentA = Color3.fromRGB(245, 158, 11),
-	AccentB = Color3.fromRGB(253, 224, 71),
-}
-Presets.Mono = {
-	Tint = Color3.fromRGB(18, 18, 20),
-	AccentA = Color3.fromRGB(209, 213, 219),
-	AccentB = Color3.fromRGB(250, 250, 250),
-}
-Presets.Cyberware = {
-	Tint = Color3.fromRGB(28, 6, 8),
-	AccentA = Color3.fromRGB(255, 45, 60),
-	AccentB = Color3.fromRGB(255, 190, 40),
-	Text = Color3.fromRGB(255, 236, 232),
-	SubText = Color3.fromRGB(104, 196, 196),
-}
 Presets.Green = Presets.Zygarde
-Presets.Red = Presets.Sunset
+Presets.Red = Presets.Crimson
 Library.Themes = Presets
 Library.ThemeNames = { "Zygarde", "Cyberware", "Sakura", "Crimson", "Aurora", "Ocean", "Midnight", "Sunset", "Purple", "Blue", "Gold", "Mono" }
 
@@ -85,7 +107,9 @@ local Theme = {}
 local function applyTheme(spec)
 	local p = {}
 	for k, v in pairs(Presets.Zygarde) do
-		p[k] = v
+		if k ~= "Text" and k ~= "SubText" then
+			p[k] = v
+		end
 	end
 	if type(spec) == "string" and Presets[spec] then
 		for k, v in pairs(Presets[spec]) do
@@ -102,7 +126,7 @@ local function applyTheme(spec)
 	Theme.BackgroundBottom = p.Tint:Lerp(black, 0.3)
 	Theme.Card = p.Tint:Lerp(white, 0.12)
 	Theme.Field = p.Tint:Lerp(black, 0.45)
-	Theme.Text = p.Text or Color3.fromRGB(242, 252, 246)
+	Theme.Text = p.Text or Color3.fromRGB(244, 246, 250)
 	Theme.SubText = p.SubText or p.Tint:Lerp(white, 0.66)
 end
 applyTheme("Zygarde")
@@ -1849,6 +1873,13 @@ function Container:NewToggle(o)
 		Parent = switch,
 	})
 	corner(knob, 9)
+	create("UIStroke", {
+		Thickness = 1,
+		Color = Color3.new(0, 0, 0),
+		Transparency = 0.6,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = knob,
+	})
 	local knobScale = create("UIScale", { Parent = knob })
 
 	local hit = create("TextButton", {
