@@ -5,7 +5,7 @@ A UI library for Roblox executors. It has tabs, toggles, buttons, sliders, dropd
 ## Quick start
 
 ```lua
-local Library = loadstring(game:HttpGetAsync("YOUR_RAW_LINK"))()
+local Library = loadstring(game:HttpGetAsync("https://raw.githubusercontent.com/louismich4el/Zygarde/refs/heads/main/main.lua"))()
 
 local Window = Library.new("My Hub")
 local Tab = Window:Tab("Main", "house")
