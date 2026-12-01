@@ -1161,7 +1161,7 @@ local function createTab(window, o, isSettings)
 		Parent = list,
 	})
 
-	tab.List, tab.Page, tab.Button = list, page, button
+	tab.List, tab.Page, tab.TabButton = list, page, button
 	if not isSettings then
 		table.insert(window.Tabs, tab)
 	end
