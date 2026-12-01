@@ -268,8 +268,9 @@ local function decimalsOf(n)
 end
 
 local function nextOrder(self)
-	self.Order = self.Order + 1
-	return (self.Base or 0) + self.Order
+	local target = self.CurrentSection or self
+	target.Order = target.Order + 1
+	return (target.Base or 0) + target.Order
 end
 
 local function collectFade(root)
@@ -1672,6 +1673,7 @@ function Container:NewSection(o)
 		Order = 0,
 		Base = base,
 	}, Container)
+	root.CurrentSection = section
 	local wrap = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 34),
 		BackgroundTransparency = 1,
