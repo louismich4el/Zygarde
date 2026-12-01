@@ -346,6 +346,8 @@ Library.new({
 
 Tint is the dark background color. AccentA and AccentB are the two gradient colors.
 
+You can also set `Text` (the main text color) and `SubText` (the smaller, dimmer text). If you leave them out they are picked for you.
+
 ## Settings tab
 
 It is always the last tab. It has:
