@@ -68,10 +68,17 @@ Presets.Mono = {
 	AccentA = Color3.fromRGB(209, 213, 219),
 	AccentB = Color3.fromRGB(250, 250, 250),
 }
+Presets.Cyberware = {
+	Tint = Color3.fromRGB(28, 6, 8),
+	AccentA = Color3.fromRGB(255, 45, 60),
+	AccentB = Color3.fromRGB(255, 190, 40),
+	Text = Color3.fromRGB(255, 236, 232),
+	SubText = Color3.fromRGB(104, 196, 196),
+}
 Presets.Green = Presets.Zygarde
 Presets.Red = Presets.Sunset
 Library.Themes = Presets
-Library.ThemeNames = { "Zygarde", "Sakura", "Crimson", "Aurora", "Ocean", "Midnight", "Sunset", "Purple", "Blue", "Gold", "Mono" }
+Library.ThemeNames = { "Zygarde", "Cyberware", "Sakura", "Crimson", "Aurora", "Ocean", "Midnight", "Sunset", "Purple", "Blue", "Gold", "Mono" }
 
 local Theme = {}
 
@@ -368,6 +375,9 @@ local function titleAndDesc(row, o, defaultTitle, rightPad)
 end
 
 function Library.new(opts)
+	if type(opts) == "string" then
+		opts = { Title = opts }
+	end
 	opts = opts or {}
 	applyTheme(opts.Theme)
 	local baseName = opts.Name or "ZygardeUI"
@@ -1046,6 +1056,8 @@ local function createTab(window, o, isSettings)
 		Order = 0,
 		Index = isSettings and 0 or (#window.Tabs + 1),
 		IsSettings = isSettings or false,
+		Title = o.Title or "Tab",
+		NoAutoFlag = isSettings or false,
 	}, Container)
 	tab.Root = tab
 
@@ -1171,11 +1183,31 @@ function Library:NewTab(o)
 	return createTab(self, o, false)
 end
 
-local function registerFlag(window, flag, kind, api)
-	if flag then
-		api.Kind = kind
-		window.Flags[flag] = api
+function Library:Tab(title, icon, description)
+	return self:NewTab({ Title = title, Icon = icon, Description = description })
+end
+
+local function registerFlag(container, o, kind, api)
+	local flag = o.Flag
+	if flag == false then
+		return
 	end
+	local window = container.Window
+	if not flag then
+		local root = container.Root
+		if root.NoAutoFlag then
+			return
+		end
+		local base = root.Title .. "/" .. (o.Title or kind)
+		flag = base
+		local n = 1
+		while window.Flags[flag] do
+			n += 1
+			flag = base .. " " .. n
+		end
+	end
+	api.Kind = kind
+	window.Flags[flag] = api
 end
 
 local function cleanName(text)
@@ -1861,7 +1893,7 @@ function Container:NewToggle(o)
 	if state then
 		fire(o.Callback, state)
 	end
-	registerFlag(self.Window, o.Flag, "toggle", api)
+	registerFlag(self, o, "toggle", api)
 	return api
 end
 
@@ -2042,7 +2074,7 @@ function Container:NewSlider(o)
 	if o.Default ~= nil then
 		fire(o.Callback, value)
 	end
-	registerFlag(window, o.Flag, "slider", api)
+	registerFlag(self, o, "slider", api)
 	return api
 end
 
@@ -2106,7 +2138,7 @@ function Container:NewKeybind(o)
 			end
 		end)
 	)
-	registerFlag(window, o.Flag, "key", api)
+	registerFlag(self, o, "key", api)
 	return api
 end
 
@@ -2157,7 +2189,7 @@ function Container:NewTextbox(o)
 		fire(o.Callback, box.Text, enterPressed)
 	end)
 
-	registerFlag(self.Window, o.Flag, "text", api)
+	registerFlag(self, o, "text", api)
 	return api
 end
 
@@ -2404,7 +2436,7 @@ function Container:NewDropdown(o)
 	elseif current ~= nil then
 		fire(o.Callback, current)
 	end
-	registerFlag(self.Window, o.Flag, "dropdown", api)
+	registerFlag(self, o, "dropdown", api)
 	return api
 end
 
@@ -2452,6 +2484,7 @@ function Container:NewPlayerList(o)
 		Title = o.Title or "Whitelisted players",
 		Data = names(),
 		Multi = true,
+		Flag = false,
 		Callback = function(list)
 			selected = {}
 			for _, name in ipairs(list) do
@@ -2505,8 +2538,55 @@ function Container:NewPlayerList(o)
 		refresh()
 	end
 
-	registerFlag(window, o.Flag, "dropdown", api)
+	registerFlag(self, o, "dropdown", api)
 	return api
+end
+
+function Container:Section(title)
+	return self:NewSection({ Title = title })
+end
+
+function Container:Label(text)
+	return self:NewLabel(text)
+end
+
+function Container:Toggle(title, default, callback)
+	return self:NewToggle({ Title = title, Default = default, Callback = callback })
+end
+
+function Container:Button(title, callback, style)
+	return self:NewButton({ Title = title, Callback = callback, Style = style })
+end
+
+function Container:Slider(title, min, max, default, callback, step)
+	return self:NewSlider({
+		Title = title,
+		Min = min,
+		Max = max,
+		Default = default,
+		Increment = step,
+		Callback = callback,
+	})
+end
+
+function Container:Dropdown(title, list, default, callback)
+	return self:NewDropdown({ Title = title, Data = list, Default = default, Callback = callback })
+end
+
+function Container:MultiDropdown(title, list, defaults, callback)
+	return self:NewDropdown({ Title = title, Data = list, Default = defaults, Multi = true, Callback = callback })
+end
+
+function Container:Keybind(title, key, callback)
+	return self:NewKeybind({ Title = title, Default = key, Callback = callback })
+end
+
+function Container:Textbox(title, placeholder, callback)
+	return self:NewTextbox({ Title = title, Placeholder = placeholder, Callback = callback })
+end
+
+function Container:PlayerList(title, callback)
+	return self:NewPlayerList({ Title = title, Callback = callback })
 end
 
 local NotifyHolder
