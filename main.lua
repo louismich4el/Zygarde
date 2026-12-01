@@ -1510,6 +1510,10 @@ function Library:SetWhitelist(list, silent)
 	end
 end
 
+function Library:ClearWhitelist()
+	self:SetWhitelist({})
+end
+
 function Library:BuildSettings()
 	local tab = createTab(self, {
 		Title = "Settings",
@@ -1561,6 +1565,25 @@ function Library:BuildSettings()
 		Flag = "__whitelist",
 		Callback = function(list)
 			fire(self.WhitelistCallback, list)
+		end,
+	})
+
+	whitelist:NewButton({
+		Title = "Clear whitelist",
+		Description = "Removes every player from the list",
+		Style = "Danger",
+		Callback = function()
+			local count = #self:GetWhitelist()
+			if count == 0 then
+				self:Notify({ Title = "Whitelist", Description = "The whitelist is already empty", Duration = 3 })
+			else
+				self:ClearWhitelist()
+				self:Notify({
+					Title = "Whitelist",
+					Description = "Removed " .. count .. (count == 1 and " player" or " players"),
+					Duration = 3,
+				})
+			end
 		end,
 	})
 
