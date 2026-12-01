@@ -290,10 +290,3 @@ Window:Destroy()
 ```
 
 `SetState` takes `"open"`, `"box"` or `"hidden"`. The close button on the window hides everything on PC. On mobile it shrinks to the box so you can always open it again.
-
-## Things to know
-
-- You need an executor with `HttpGet`. Icons and the Lucide set are downloaded the first time they are used.
-- Configs need file functions.
-- The whitelist and everything else runs on your client, nothing is checked by the server.
-- `example.lua` shows every component with its code. `example_simple.lua` is the short version.
