@@ -263,6 +263,7 @@ The whitelist is a list of players your script should leave alone. For example, 
 - Open the Settings tab. It is the last icon in the side bar.
 - Find the Whitelist section. It is right above Configuration.
 - Open "Whitelisted players" and tap one or more players.
+- Press **Clear whitelist** to remove everyone at once.
 
 The list shows everyone in the server and updates when people join or leave. Players stay picked after they leave. The whitelist is saved in your configs, so autoload brings it back.
 
@@ -289,6 +290,7 @@ Window:GetWhitelist()
 Window:AddWhitelist("Name")
 Window:RemoveWhitelist("Name")
 Window:SetWhitelist({ "One", "Two" })
+Window:ClearWhitelist()
 ```
 
 `AddWhitelist` works for players who are not in the server yet.
