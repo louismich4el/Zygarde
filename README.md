@@ -61,13 +61,19 @@ local Window = Library.new({
 ## Tabs and sections
 
 ```lua
-local Tab = Window:Tab("Combat", "swords")
-Tab:Section("Auto Attack")
+local Tab = Window:Tab("Combat", "swords", "auto attack and whitelist")
+local Section = Tab:Section("Auto Attack")
+
+Section:Toggle("Auto Attack", false, function(state)
+	print(state)
+end)
 ```
 
-The second argument is an icon. Use a Lucide icon name from lucide.dev, like `"house"` or `"swords"`. A number also works if you have your own image id. If an icon can't load, the tab shows its first letter.
+The arguments are the tab name, an icon, and optional text that shows under the name at the top of the page.
 
-You can add things straight to a tab. `Tab:Section("Name")` only adds a heading, and everything added after it goes under it.
+For the icon, use a Lucide icon name from lucide.dev, like `"house"` or `"swords"`. A number also works if you have your own image id. If an icon can't load, the tab shows its first letter.
+
+You can add things straight to a tab, or to a section. `Tab:Section("Name")` adds a heading and gives you back a section. Anything you add to the section stays under that heading. Anything you add to the tab goes under the newest heading.
 
 ## Adding things
 
@@ -171,7 +177,7 @@ end)
 
 Full form: the same as a dropdown with `Multi = true` and a table for `Default`.
 
-It stays open while you pick. The callback gets a table of everything picked.
+It stays open while you pick. The callback gets a table of everything picked. `:Get()` gives you the same table, and `:Set({ "NPCs" })` picks things from code.
 
 ### Keybind
 
@@ -188,6 +194,7 @@ Full form:
 ```lua
 Tab:NewKeybind({
 	Title = "Panic key",
+	Description = "optional text",
 	Default = Enum.KeyCode.P,
 	Callback = function(key)
 		print("pressed " .. key.Name)
@@ -210,7 +217,7 @@ end)
 
 The callback runs when you press Enter or click away.
 
-Full form: `Tab:NewTextbox({ Title, Placeholder, Default, Callback })`.
+Full form: `Tab:NewTextbox({ Title, Description, Placeholder, Default, ClearOnFocus, Callback })`.
 
 ### Label
 
@@ -218,6 +225,18 @@ Full form: `Tab:NewTextbox({ Title, Placeholder, Default, Callback })`.
 local label = Tab:Label("some text")
 label:Set("new text")
 ```
+
+### Player list
+
+```lua
+local list = Tab:PlayerList("Pick players", function(names)
+	print(table.concat(names, ", "))
+end)
+
+print(list:Has("SomeName"))
+```
+
+A multiple choice list of the players in the server. It updates when people join or leave, and the players you pick stay picked after they leave. The callback gets a table of names. It also has `:Get()`, `:Set({ "A", "B" })`, `:Add("Name")` and `:Remove("Name")`. You usually don't need one, because the whitelist in Settings is already one.
 
 ## Changing things from code
 
@@ -298,6 +317,13 @@ Window:Notify({
 
 Duration is in seconds. Icon is optional. Click a notification to close it.
 
+To close one early, keep what `Notify` gives you back:
+
+```lua
+local note = Window:Notify({ Title = "Working", Description = "please wait", Duration = 30 })
+note.Close()
+```
+
 ## Themes
 
 Themes: Zygarde, Cyberware, Sakura, Crimson, Aurora, Ocean, Midnight, Sunset, Purple, Blue, Gold, Mono.
@@ -353,6 +379,7 @@ Configs are files in `ConfigFolder/configs`. Your executor needs file functions 
 
 ```lua
 Window:SetTheme("Sakura")
+Window:GetTheme()
 Window:SetLogo(104097946734636)
 Window:SetTitle("New title")
 Window:Notify({ Title = "Hi", Description = "text" })
@@ -365,6 +392,7 @@ Window:DeleteConfig("name")
 Window:ListConfigs()
 Window:SetAutoload("name")
 Window:GetAutoload()
+Window:LoadAutoConfig()
 Window:Destroy()
 ```
 
