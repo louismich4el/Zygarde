@@ -1,6 +1,10 @@
 # Zygarde UI
 
-A UI library for Roblox executors. It has tabs, toggles, buttons, sliders, dropdowns, keybinds, textboxes, notifications, themes, configs and a player whitelist.
+A UI library. It has tabs, toggles, buttons, sliders, dropdowns, keybinds, textboxes, notifications, themes, configs and a player whitelist.
+
+```lua
+local Library = loadstring(game:HttpGetAsync("https://raw.githubusercontent.com/louismich4el/Zygarde/refs/heads/main/main.lua"))()
+```
 
 ## Quick start
 
@@ -22,8 +26,7 @@ Tab:Button("Say hi", function()
 	print("hi")
 end)
 ```
-
-That is a full script. The library adds a Settings tab at the end by itself.
+A Settings tab is added at the end by itself.
 
 Press LeftControl to shrink the window into a small logo box. Press it again, or click the box, to open the window.
 
@@ -62,13 +65,13 @@ local Tab = Window:Tab("Combat", "swords")
 Tab:Section("Auto Attack")
 ```
 
-The second argument is an icon. Use a Lucide icon name from lucide.dev, like `"house"` or `"settings"`. A number also works if you have your own image id. If an icon can't load, the tab shows its first letter.
+The second argument is an icon. Use a Lucide icon name from lucide.dev, like `"house"` or `"swords"`. A number also works if you have your own image id. If an icon can't load, the tab shows its first letter.
 
 You can add things straight to a tab. `Tab:Section("Name")` only adds a heading, and everything added after it goes under it.
 
 ## Adding things
 
-Each one has a short form and a full form. The full form lets you set more options.
+Each one has a short form and a full form. The full form lets you set more options. `example.lua` uses the full form.
 
 ### Toggle
 
@@ -81,7 +84,9 @@ Tab:NewToggle({
 	Title = "Auto Attack",
 	Description = "optional text",
 	Default = false,
-	Callback = function(state) end,
+	Callback = function(state)
+		print(state)
+	end,
 })
 ```
 
@@ -96,7 +101,9 @@ Tab:NewButton({
 	Title = "Teleport",
 	Description = "optional text",
 	Style = "Solid",
-	Callback = function() end,
+	Callback = function()
+		print("clicked")
+	end,
 })
 ```
 
@@ -116,23 +123,55 @@ end, 0.05)
 
 The arguments are title, min, max, default, callback, and an optional step. The step is how much it moves, so `0.05` gives you decimals. You can also click the number and type a value.
 
-Full form: `Tab:NewSlider({ Title, Min, Max, Default, Increment, Decimals, Callback })`.
+Full form:
+
+```lua
+Tab:NewSlider({
+	Title = "Delay",
+	Min = 0,
+	Max = 2,
+	Default = 0.25,
+	Increment = 0.05,
+	Callback = function(value)
+		print(value)
+	end,
+})
+```
+
+You can use `Decimals = 2` instead of `Increment` if you only care about how many decimals it shows.
 
 ### Dropdown
 
 ```lua
-Tab:Dropdown("Method", { "Closest", "Random" }, "Closest", function(choice)
+Tab:Dropdown("Method", { "Teleport", "Locker", "Auto" }, "Auto", function(choice)
 	print(choice)
 end)
+```
 
+Full form:
+
+```lua
+Tab:NewDropdown({
+	Title = "Method",
+	Data = { "Teleport", "Locker", "Auto" },
+	Default = "Auto",
+	Callback = function(choice)
+		print(choice)
+	end,
+})
+```
+
+### Multiple choice dropdown
+
+```lua
 Tab:MultiDropdown("Targets", { "Players", "NPCs", "Bosses" }, { "Players" }, function(list)
 	print(table.concat(list, ", "))
 end)
 ```
 
-The multiple choice one stays open while you pick, and the callback gets a table of everything picked.
+Full form: the same as a dropdown with `Multi = true` and a table for `Default`.
 
-Full form: `Tab:NewDropdown({ Title, Data, Default, Multi, Callback })`.
+It stays open while you pick. The callback gets a table of everything picked.
 
 ### Keybind
 
@@ -142,7 +181,24 @@ Tab:Keybind("Panic key", Enum.KeyCode.P, function(key)
 end)
 ```
 
-The callback runs when you press the key. Click the box in the UI to pick another key. In the full form, `Changed = function(key) end` runs when the key is rebound.
+The callback runs when you press the key. Click the box in the UI to pick another key.
+
+Full form:
+
+```lua
+Tab:NewKeybind({
+	Title = "Panic key",
+	Default = Enum.KeyCode.P,
+	Callback = function(key)
+		print("pressed " .. key.Name)
+	end,
+	Changed = function(key)
+		print("rebound to " .. key.Name)
+	end,
+})
+```
+
+`Changed` runs when you pick a new key.
 
 ### Textbox
 
@@ -154,22 +210,14 @@ end)
 
 The callback runs when you press Enter or click away.
 
+Full form: `Tab:NewTextbox({ Title, Placeholder, Default, Callback })`.
+
 ### Label
 
 ```lua
 local label = Tab:Label("some text")
 label:Set("new text")
 ```
-
-### Player list
-
-```lua
-local list = Tab:PlayerList("Pick players", function(names)
-	print(table.concat(names, ", "))
-end)
-```
-
-A multiple choice list of the players in the server. It updates when people join or leave. You usually don't need this, the whitelist in Settings is one already.
 
 ## Changing things from code
 
@@ -186,6 +234,56 @@ toggle:Set(true, true)
 The second `true` means don't run the callback. This works the same on sliders, dropdowns, keybinds and textboxes. Dropdowns also have `:Refresh({ "New", "List" })`.
 
 A toggle, slider or dropdown that has a default runs its callback once when it is created.
+
+## Whitelist
+
+The whitelist is a list of players your script should leave alone. For example, you can make auto attack skip your friends.
+
+**1. Pick players in the UI**
+
+- Open the Settings tab. It is the last icon in the side bar.
+- Find the Whitelist section. It is right above Configuration.
+- Open "Whitelisted players" and tap one or more players.
+
+The list shows everyone in the server and updates when people join or leave. Players stay picked after they leave. The whitelist is saved in your configs, so autoload brings it back.
+
+**2. Check it in your script**
+
+```lua
+local Players = game:GetService("Players")
+
+for _, player in ipairs(Players:GetPlayers()) do
+	if player ~= Players.LocalPlayer and not Window:IsWhitelisted(player) then
+		print("attack " .. player.Name)
+	end
+end
+```
+
+`Window:IsWhitelisted(player)` is true when you picked that player. It takes a player or a username. The match is by username. `Window:Whitelisted(player)` does the same thing.
+
+You can write `~=` to mean "is not". `player ~= Players.LocalPlayer` means "not me", and `not Window:IsWhitelisted(player)` means "not on the list".
+
+**3. Change it from code (optional)**
+
+```lua
+Window:GetWhitelist()
+Window:AddWhitelist("Name")
+Window:RemoveWhitelist("Name")
+Window:SetWhitelist({ "One", "Two" })
+```
+
+`AddWhitelist` works for players who are not in the server yet.
+
+To run something when the list changes:
+
+```lua
+local Window = Library.new({
+	Title = "My Hub",
+	OnWhitelistChanged = function(list)
+		print(table.concat(list, ", "))
+	end,
+})
+```
 
 ## Notifications
 
@@ -240,35 +338,16 @@ Toggles, sliders, dropdowns, keybinds and textboxes are saved. Each one is saved
 You can pick the saved name yourself with `Flag`:
 
 ```lua
-Tab:NewToggle({ Title = "Auto Attack", Flag = "AutoAttack", Callback = function(state) end })
+Tab:NewToggle({
+	Title = "Auto Attack",
+	Flag = "AutoAttack",
+	Callback = function(state) end,
+})
 ```
 
 Use `Flag = false` to leave one out of configs.
 
 Configs are files in `ConfigFolder/configs`. Your executor needs file functions (`writefile`, `readfile`, `listfiles` and so on). If it doesn't have them, the config part of Settings shows a note instead.
-
-### Whitelist
-
-Pick players in the Settings tab. They stay picked after they leave, and they are saved in configs. In your script:
-
-```lua
-for _, player in ipairs(Players:GetPlayers()) do
-	if player ~= Players.LocalPlayer and not Window:IsWhitelisted(player) then
-		print("attack " .. player.Name)
-	end
-end
-```
-
-`Window:IsWhitelisted(player)` takes a player or a username. The match is by username.
-
-Other whitelist functions:
-
-```lua
-Window:GetWhitelist()
-Window:AddWhitelist("Name")
-Window:RemoveWhitelist("Name")
-Window:SetWhitelist({ "One", "Two" })
-```
 
 ## Window functions
 
