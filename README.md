@@ -51,7 +51,9 @@ local Window = Library.new({
 | Logo | Any Roblox image asset id, like `104097946734636`. |
 | Keybind | Key that shrinks and opens the window. Default is LeftControl. |
 | Theme | A theme name, or your own colors (see Themes). Default is Zygarde. |
-| Size | A UDim2, default `UDim2.fromOffset(660, 420)`. |
+| Size | A UDim2, default `UDim2.fromOffset(660, 420)`. On a phone the default is `560, 340`. |
+| Scale | Makes the whole window bigger or smaller. Default is 1. |
+| AutoScale | Set to `false` to turn off the automatic fit for small screens. |
 | Transparency | 0 is solid, higher is more see through. Default is 0. |
 | Profile | Set to `false` to hide your avatar in the side bar. |
 | Name | Name of the ScreenGui. |
@@ -378,6 +380,12 @@ Tab:NewToggle({
 Use `Flag = false` to leave one out of configs.
 
 Configs are files in `ConfigFolder/configs`. Your executor needs file functions (`writefile`, `readfile`, `listfiles` and so on). If it doesn't have them, the config part of Settings shows a note instead.
+
+## Phones and tablets
+
+The library checks for a phone (touch only, or a small screen). On a phone it uses a smaller window, 560 by 340. On any device it shrinks the window to fit if the screen is still too small, and it does this again when you rotate the phone. Use `Scale = 1.2` to make everything bigger, or `AutoScale = false` to turn the automatic fit off.
+
+A few things work differently on touch. The close button shrinks the window into the logo box instead of hiding it. Sliders stop the page from scrolling while you drag them. Keybinds can't be used because there is no keyboard. The names that show when you hover a side bar icon don't show.
 
 ## Window functions
 
