@@ -399,6 +399,26 @@ local function titleAndDesc(row, o, defaultTitle, rightPad)
 	return hasDesc
 end
 
+local function isPhone(vp)
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		return true
+	end
+	return math.min(vp.X, vp.Y) < 500
+end
+
+local function fitScale(vp, size, opts)
+	local userScale = opts.Scale or 1
+	if opts.AutoScale == false then
+		return userScale
+	end
+	local w, h = size.X.Offset, size.Y.Offset
+	if size.X.Scale ~= 0 or size.Y.Scale ~= 0 or w <= 0 or h <= 0 then
+		return userScale
+	end
+	local fit = math.min(1, (vp.X - 24) / w, (vp.Y - 24) / h)
+	return math.max(fit, 0.5) * userScale
+end
+
 function Library.new(opts)
 	if type(opts) == "string" then
 		opts = { Title = opts }
@@ -427,11 +447,13 @@ function Library.new(opts)
 	mount(gui)
 	self.Gui = gui
 
-	local fullSize = opts.Size or UDim2.fromOffset(660, 420)
-	self.FullSize = fullSize
-
 	local camera = workspace.CurrentCamera
 	local vp = camera and camera.ViewportSize or Vector2.new(1280, 720)
+	local phone = isPhone(vp)
+	local fullSize = opts.Size or (phone and UDim2.fromOffset(560, 340) or UDim2.fromOffset(660, 420))
+	self.FullSize = fullSize
+	self.IsPhone = phone
+	self.BaseScale = fitScale(vp, fullSize, opts)
 
 	local main = create("Frame", {
 		Name = "Main",
@@ -443,7 +465,7 @@ function Library.new(opts)
 		Parent = gui,
 	})
 	corner(main, 18)
-	local scale = create("UIScale", { Scale = 0.92, Parent = main })
+	local scale = create("UIScale", { Scale = self.BaseScale * 0.92, Parent = main })
 	local border = create("UIStroke", {
 		Thickness = 1.2,
 		Color = WHITE,
@@ -890,7 +912,25 @@ function Library.new(opts)
 	end
 
 	fadeIn(collectFade(main), 0.45)
-	tween(scale, { Scale = 1 }, 0.6, Enum.EasingStyle.Back)
+	tween(scale, { Scale = self.BaseScale }, 0.6, Enum.EasingStyle.Back)
+
+	if camera then
+		table.insert(
+			self.Connections,
+			camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+				local size = camera.ViewportSize
+				local center = UDim2.fromOffset(math.floor(size.X / 2), math.floor(size.Y / 2))
+				self.BaseScale = fitScale(size, fullSize, opts)
+				main.Position = center
+				if self.OpenPos then
+					self.OpenPos = center
+				end
+				if self.WindowShown then
+					tween(scale, { Scale = self.BaseScale }, 0.3)
+				end
+			end)
+		)
+	end
 
 	return self
 end
@@ -970,10 +1010,10 @@ local function showWindow(self, center)
 	end
 	if center then
 		main.Position = center
-		self.Scale.Scale = 0.12
+		self.Scale.Scale = self.BaseScale * 0.12
 	end
 	tween(main, { Position = self.OpenPos or main.Position }, 0.55)
-	tween(self.Scale, { Scale = 1 }, 0.55, Enum.EasingStyle.Back)
+	tween(self.Scale, { Scale = self.BaseScale }, 0.55, Enum.EasingStyle.Back)
 end
 
 local function hideWindow(self, center)
@@ -987,9 +1027,9 @@ local function hideWindow(self, center)
 	fadeOut(self.Fading, 0.3)
 	if center then
 		tween(main, { Position = center }, 0.4)
-		tween(self.Scale, { Scale = 0.12 }, 0.4)
+		tween(self.Scale, { Scale = self.BaseScale * 0.12 }, 0.4)
 	else
-		tween(self.Scale, { Scale = 0.94 }, 0.3)
+		tween(self.Scale, { Scale = self.BaseScale * 0.94 }, 0.3)
 	end
 	self.HideToken = (self.HideToken or 0) + 1
 	local token = self.HideToken
@@ -999,7 +1039,7 @@ local function hideWindow(self, center)
 			self.Fading = nil
 			main.Visible = false
 			main.Position = self.OpenPos
-			self.Scale.Scale = 0.92
+			self.Scale.Scale = self.BaseScale * 0.92
 		end
 	end)
 end
@@ -2124,6 +2164,7 @@ function Container:NewSlider(o)
 	hit.InputBegan:Connect(function(input)
 		if isPress(input) then
 			dragging = true
+			self.List.ScrollingEnabled = false
 			tween(knob, { Size = UDim2.fromOffset(18, 18) }, 0.2, Enum.EasingStyle.Back)
 			tween(knobRing, { Transparency = 0 }, 0.2)
 			tween(bubble, { BackgroundTransparency = 0.05, Position = UDim2.new(0.5, 0, 0, -6) }, 0.25, Enum.EasingStyle.Back)
@@ -2136,6 +2177,7 @@ function Container:NewSlider(o)
 		UserInputService.InputEnded:Connect(function(input)
 			if dragging and isPress(input) then
 				dragging = false
+				self.List.ScrollingEnabled = true
 				tween(knob, { Size = UDim2.fromOffset(14, 14) }, 0.25, Enum.EasingStyle.Back)
 				tween(knobRing, { Transparency = 1 }, 0.25)
 				tween(bubble, { BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0, -2) }, 0.2)
