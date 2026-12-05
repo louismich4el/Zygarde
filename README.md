@@ -79,7 +79,7 @@ You can add things straight to a tab, or to a section. `Tab:Section("Name")` add
 
 ## Adding things
 
-Each one has a short form and a full form. The full form lets you set more options. `example.lua` uses the full form.
+Each one has a short form and a full form. The full form lets you set more options.
 
 ### Toggle
 
