@@ -13,11 +13,11 @@ Container.__index = Container
 
 local Presets = {
 	Zygarde = {
-		Tint = Color3.fromRGB(8, 22, 15),
-		AccentA = Color3.fromRGB(0, 200, 110),
-		AccentB = Color3.fromRGB(150, 240, 60),
-		Text = Color3.fromRGB(234, 255, 242),
-		SubText = Color3.fromRGB(128, 196, 158),
+		Tint = Color3.fromRGB(6, 24, 16),
+		AccentA = Color3.fromRGB(0, 235, 120),
+		AccentB = Color3.fromRGB(170, 255, 50),
+		Text = Color3.fromRGB(236, 255, 244),
+		SubText = Color3.fromRGB(146, 212, 174),
 	},
 	Cyberware = {
 		Tint = Color3.fromRGB(34, 8, 10),
@@ -124,7 +124,7 @@ local function applyTheme(spec)
 	Theme.AccentA, Theme.AccentB = p.AccentA, p.AccentB
 	Theme.BackgroundTop = p.Tint:Lerp(white, 0.05)
 	Theme.BackgroundBottom = p.Tint:Lerp(black, 0.3)
-	Theme.Card = p.Tint:Lerp(white, 0.12)
+	Theme.Card = p.Tint:Lerp(p.AccentA, 0.08):Lerp(white, 0.12)
 	Theme.Field = p.Tint:Lerp(black, 0.45)
 	Theme.Text = p.Text or Color3.fromRGB(244, 246, 250)
 	Theme.SubText = p.SubText or p.Tint:Lerp(white, 0.66)
@@ -134,7 +134,7 @@ applyTheme("Zygarde")
 local WHITE = Color3.new(1, 1, 1)
 local DANGER_A, DANGER_B = Color3.fromRGB(239, 68, 68), Color3.fromRGB(251, 113, 133)
 local CARD_BASE = 0.55
-local STROKE_BASE = 0.86
+local STROKE_BASE = 0.78
 local TAB_SIZE, TAB_GAP, RAIL_PAD = 40, 6, 8
 
 local function tween(obj, props, time, style, dir)
@@ -467,6 +467,29 @@ function Library.new(opts)
 		Rotation = 90,
 		Parent = bg,
 	})
+
+	local wash = create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		Parent = main,
+	})
+	corner(wash, 18)
+	local washGradient = gradient(wash, 35)
+	washGradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.8),
+		NumberSequenceKeypoint.new(1, 0.95),
+	})
+
+	local rule = create("Frame", {
+		Size = UDim2.new(1, -28, 0, 1),
+		Position = UDim2.fromOffset(14, 51),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		Parent = main,
+	})
+	gradient(rule, 0)
 
 	local topbar = create("Frame", {
 		Name = "Topbar",
@@ -1737,14 +1760,16 @@ function Container:NewSection(o)
 	})
 	corner(bar, 2)
 	gradient(bar, 90)
-	label({
+	local headingText = label({
 		Text = o.Title or "Section",
 		Font = Enum.Font.GothamBold,
+		TextColor3 = WHITE,
 		Position = UDim2.fromOffset(14, 11),
 		Size = UDim2.new(1, -14, 0, 22),
 		TextYAlignment = Enum.TextYAlignment.Center,
 		Parent = wrap,
 	})
+	gradient(headingText, 0)
 	return section
 end
 
@@ -1777,8 +1802,8 @@ function Container:NewButton(o)
 	local filled = style == "Solid" or style == "Danger"
 	local row, line = newRow(self, hasDesc and 54 or 40)
 	local scale = create("UIScale", { Parent = row })
-	local baseWash = filled and 0.1 or 0.84
-	local hoverWash = filled and 0 or 0.65
+	local baseWash = filled and 0.1 or 0.78
+	local hoverWash = filled and 0 or 0.55
 	local baseLine = 0.6
 	local hoverLine = filled and 0.25 or 0.2
 	line.Transparency = baseLine
@@ -1912,7 +1937,7 @@ function Container:NewToggle(o)
 		Parent = row,
 	})
 	local function lineBase()
-		return state and 0.5 or STROKE_BASE
+		return state and 0.35 or STROKE_BASE
 	end
 	hoverable(row, line, hit, lineBase)
 	hit.MouseButton1Down:Connect(function()
