@@ -315,11 +315,12 @@ Window:Notify({
 	Title = "Hello",
 	Description = "This is a notification",
 	Duration = 4,
-	Icon = "bell",
 })
 ```
 
-Duration is in seconds. Icon is optional. Click a notification to close it.
+Duration is in seconds. Click a notification to close it.
+
+If your window has a `Logo`, it shows on every notification as the icon. If there is no logo, there is no icon. You can set `Icon` on a notification to use a different one. Leaving `Icon` out, or setting `Icon = ""`, uses the window logo. `Icon = false` shows no icon at all.
 
 To close one early, keep what `Notify` gives you back:
 
