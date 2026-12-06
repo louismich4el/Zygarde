@@ -558,6 +558,7 @@ function Library.new(opts)
 	end
 	function self:SetLogo(id)
 		local img = asset(id)
+		Library.NotificationIcon = img
 		logo.Image = img or ""
 		logo.Visible = img ~= nil
 		local parts = self.BoxParts
@@ -1098,6 +1099,7 @@ function Library:Notify(o)
 end
 
 function Library:Destroy()
+	Library.NotificationIcon = nil
 	for _, c in ipairs(self.Connections) do
 		c:Disconnect()
 	end
@@ -2770,24 +2772,32 @@ function Library.Notification()
 		stroke(card, 1, 0.5, true)
 
 		local accent = create("Frame", {
-			Size = UDim2.new(0, 3, 1, 0),
+			Size = UDim2.new(0, 3, 1, -24),
+			Position = UDim2.new(0, 9, 0.5, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
 			BackgroundColor3 = WHITE,
 			BorderSizePixel = 0,
 			Parent = card,
 		})
+		corner(accent, 2)
 		gradient(accent, 90)
 
-		local textX = 18
-		if o.Icon then
+		local textX = 24
+		local iconSpec = o.Icon
+		if iconSpec == nil or iconSpec == "" then
+			iconSpec = Library.NotificationIcon
+		end
+		if iconSpec then
 			local ic = create("ImageLabel", {
 				BackgroundTransparency = 1,
-				Size = UDim2.fromOffset(24, 24),
-				Position = UDim2.new(0, 18, 0.5, -2),
+				Size = UDim2.fromOffset(28, 28),
+				Position = UDim2.new(0, 24, 0.5, 0),
 				AnchorPoint = Vector2.new(0, 0.5),
 				Parent = card,
 			})
-			if applyIcon(ic, o.Icon) then
-				textX = 54
+			corner(ic, 6)
+			if applyIcon(ic, iconSpec) then
+				textX = 62
 			else
 				ic:Destroy()
 			end
@@ -2807,21 +2817,22 @@ function Library.Notification()
 			TextWrapped = true,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Position = UDim2.new(0, textX, 0, 30),
-			Size = UDim2.new(1, -textX - 10, 0, 30),
+			Size = UDim2.new(1, -textX - 10, 0, 26),
 			Parent = card,
 		})
 
 		local bar = create("Frame", {
-			Size = UDim2.new(1, 0, 0, 2),
-			Position = UDim2.new(0, 0, 1, -2),
+			Size = UDim2.new(1, -28, 0, 3),
+			Position = UDim2.new(0, 14, 1, -9),
 			BackgroundColor3 = WHITE,
 			BorderSizePixel = 0,
 			Parent = card,
 		})
+		corner(bar, 2)
 		gradient(bar, 0)
 
 		tween(card, { Position = UDim2.new(0, 0, 0, 0) }, 0.6, Enum.EasingStyle.Back)
-		tween(bar, { Size = UDim2.new(0, 0, 0, 2) }, duration, Enum.EasingStyle.Linear)
+		tween(bar, { Size = UDim2.new(0, 0, 0, 3) }, duration, Enum.EasingStyle.Linear)
 
 		local closed = false
 		local function dismiss()
