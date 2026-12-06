@@ -2771,18 +2771,7 @@ function Library.Notification()
 		corner(card, 14)
 		stroke(card, 1, 0.5, true)
 
-		local accent = create("Frame", {
-			Size = UDim2.new(0, 3, 1, -24),
-			Position = UDim2.new(0, 9, 0.5, 0),
-			AnchorPoint = Vector2.new(0, 0.5),
-			BackgroundColor3 = WHITE,
-			BorderSizePixel = 0,
-			Parent = card,
-		})
-		corner(accent, 2)
-		gradient(accent, 90)
-
-		local textX = 24
+		local textX = 18
 		local iconSpec = o.Icon
 		if iconSpec == nil or iconSpec == "" then
 			iconSpec = Library.NotificationIcon
@@ -2791,13 +2780,13 @@ function Library.Notification()
 			local ic = create("ImageLabel", {
 				BackgroundTransparency = 1,
 				Size = UDim2.fromOffset(28, 28),
-				Position = UDim2.new(0, 24, 0.5, 0),
+				Position = UDim2.new(0, 16, 0.5, 0),
 				AnchorPoint = Vector2.new(0, 0.5),
 				Parent = card,
 			})
 			corner(ic, 6)
 			if applyIcon(ic, iconSpec) then
-				textX = 62
+				textX = 54
 			else
 				ic:Destroy()
 			end
