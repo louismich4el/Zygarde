@@ -59,6 +59,8 @@ local Window = Library.new({
 | Name | Name of the ScreenGui. |
 | ConfigFolder | Folder used for configs. Default is the title. |
 | OnWhitelistChanged | Function called with the list when the whitelist changes. |
+| Dashboard | Set to `true` to add a Dashboard tab as the first tab (see Dashboard). |
+| Anonymous | Set to `true` to start with anonymous mode on (see Anonymous mode). |
 
 ## Tabs and sections
 
@@ -256,6 +258,43 @@ The second `true` means don't run the callback. This works the same on sliders, 
 
 A toggle, slider or dropdown that has a default runs its callback once when it is created.
 
+## Dashboard
+
+A tab with a welcome message, the date and time, and live numbers about you and the server.
+
+```lua
+local Window = Library.new({ Title = "My Hub", Dashboard = true })
+```
+
+Or add it yourself, in the order you want it:
+
+```lua
+local Dashboard = Window:Dashboard()
+```
+
+It shows:
+
+- A greeting that changes with the time of day, with your name, the time and the date.
+- Ping and FPS, with a dot that is green, yellow or red.
+- Players in the server out of the maximum.
+- Session time (how long your script has been running) and server uptime.
+- Account age, region and device (PC, Mobile, Console or VR).
+
+The numbers update twice a second while the tab is open. `Window:Dashboard()` gives you back the tab, so you can add toggles and buttons under the cards like on any other tab. The time uses your own computer's time zone.
+
+## Anonymous mode
+
+Turn on Anonymous mode in the Settings tab and your own username is shown as stars, like `*********`, everywhere the UI shows it. That is the greeting on the Dashboard and the name when you hover your avatar. It is saved in configs.
+
+```lua
+Window:SetAnonymous(true)
+print(Window:IsAnonymous())
+print(Window:GetDisplayName())
+print(Window:GetUsername())
+```
+
+`GetDisplayName` and `GetUsername` give back your name, or stars when anonymous mode is on. Use them if your own script shows your name somewhere. Only your name is hidden, your avatar picture stays.
+
 ## Whitelist
 
 The whitelist is a list of players your script should leave alone. For example, you can make auto attack skip your friends.
@@ -359,6 +398,7 @@ It is always the last tab. It has:
 
 - Theme: pick a theme.
 - Toggle UI key: change the key that shrinks the window.
+- Anonymous mode: show your username as stars.
 - Whitelist: pick players your script should skip.
 - Configuration: save and load your settings.
 
@@ -396,6 +436,11 @@ Window:GetTheme()
 Window:SetLogo(104097946734636)
 Window:SetTitle("New title")
 Window:Notify({ Title = "Hi", Description = "text" })
+Window:Dashboard()
+Window:SetAnonymous(true)
+Window:IsAnonymous()
+Window:GetDisplayName()
+Window:GetUsername()
 Window:Minimize(true)
 Window:Toggle(false)
 Window:SetState("hidden")
