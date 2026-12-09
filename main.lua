@@ -434,6 +434,8 @@ function Library.new(opts)
 		WindowShown = true,
 		BoxShown = false,
 		Connections = {},
+		Anonymous = opts.Anonymous == true,
+		NameRefresh = {},
 		Flags = {},
 		ThemeName = (type(opts.Theme) == "string" and opts.Theme) or (opts.Theme == nil and "Zygarde") or "Custom",
 	}, Library)
@@ -710,8 +712,9 @@ function Library.new(opts)
 	function self:HookTip(btn, text)
 		btn.MouseEnter:Connect(function()
 			tipToken += 1
-			local w = TextService:GetTextSize(text, 13, Enum.Font.GothamBold, Vector2.new(300, 20)).X + 26
-			tipLabel.Text = text
+			local shown = type(text) == "function" and text() or text
+			local w = TextService:GetTextSize(shown, 13, Enum.Font.GothamBold, Vector2.new(300, 20)).X + 26
+			tipLabel.Text = shown
 			tip.Size = UDim2.fromOffset(w, 28)
 			local y = math.floor(btn.AbsolutePosition.Y - main.AbsolutePosition.Y + btn.AbsoluteSize.Y / 2 - 14)
 			tip.Position = UDim2.fromOffset(66, y)
@@ -741,7 +744,9 @@ function Library.new(opts)
 				Text = "",
 				Parent = avatar,
 			})
-			self:HookTip(hit, lp.DisplayName .. "  @" .. lp.Name)
+			self:HookTip(hit, function()
+				return self:GetDisplayName() .. "  @" .. self:GetUsername()
+			end)
 		end
 	end
 
@@ -905,6 +910,9 @@ function Library.new(opts)
 	self.ConfigDir = folderName .. "/configs"
 	self.AutoPath = folderName .. "/autoload.txt"
 	self.WhitelistCallback = opts.OnWhitelistChanged
+	if opts.Dashboard then
+		self:Dashboard()
+	end
 	self:BuildSettings()
 	if self.ConfigSupported then
 		task.defer(function()
@@ -1545,6 +1553,363 @@ function Library:LoadAutoConfig()
 	return loaded
 end
 
+local STAT_GREEN = Color3.fromRGB(74, 222, 128)
+local STAT_YELLOW = Color3.fromRGB(250, 204, 21)
+local STAT_RED = Color3.fromRGB(248, 113, 113)
+
+local function formatDuration(seconds)
+	seconds = math.floor(seconds)
+	local hours = math.floor(seconds / 3600)
+	local minutes = math.floor((seconds % 3600) / 60)
+	if hours > 0 then
+		return string.format("%dh %02dm", hours, minutes)
+	end
+	return string.format("%dm %02ds", minutes, seconds % 60)
+end
+
+local function localTime(token, fallback)
+	local ok, text = pcall(function()
+		return DateTime.now():FormatLocalTime(token, "en-us")
+	end)
+	if ok and type(text) == "string" then
+		return text
+	end
+	return os.date(fallback)
+end
+
+local function getPing()
+	local ok, value = pcall(function()
+		return game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue()
+	end)
+	if ok and type(value) == "number" then
+		return value
+	end
+	local ok2, seconds = pcall(function()
+		return Players.LocalPlayer:GetNetworkPing()
+	end)
+	if ok2 and type(seconds) == "number" then
+		return seconds * 2000
+	end
+	return nil
+end
+
+local function getDevice()
+	if UserInputService.VREnabled then
+		return "VR"
+	end
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		return "Mobile"
+	end
+	if UserInputService.GamepadEnabled and not UserInputService.KeyboardEnabled then
+		return "Console"
+	end
+	return "PC"
+end
+
+local function getPeriod(hour)
+	if hour >= 5 and hour < 12 then
+		return "Morning", "Good morning", "Hope your morning is off to a good start."
+	elseif hour >= 12 and hour < 17 then
+		return "Afternoon", "Good afternoon", "Hope your afternoon is going well."
+	elseif hour >= 17 and hour < 21 then
+		return "Evening", "Good evening", "Hope your evening is a chill one."
+	end
+	return "Night", "Good night", "Hope you get some rest soon."
+end
+
+function Library:GetDisplayName()
+	local player = Players.LocalPlayer
+	local name = player and player.DisplayName or "Player"
+	if self.Anonymous then
+		return string.rep("*", #name)
+	end
+	return name
+end
+
+function Library:GetUsername()
+	local player = Players.LocalPlayer
+	local name = player and player.Name or "Player"
+	if self.Anonymous then
+		return string.rep("*", #name)
+	end
+	return name
+end
+
+function Library:IsAnonymous()
+	return self.Anonymous
+end
+
+function Library:SetAnonymous(state)
+	self.Anonymous = state and true or false
+	for _, refresh in ipairs(self.NameRefresh) do
+		refresh()
+	end
+	if self.AnonymousToggle and self.AnonymousToggle:Get() ~= self.Anonymous then
+		self.AnonymousToggle:Set(self.Anonymous, true)
+	end
+end
+
+function Library:Dashboard(o)
+	if self.DashboardTab then
+		return self.DashboardTab
+	end
+	o = o or {}
+	local localPlayer = Players.LocalPlayer
+	local tab = createTab(self, {
+		Title = o.Title or "Dashboard",
+		Icon = o.Icon or "layout-dashboard",
+	}, false)
+	self.DashboardTab = tab
+
+	local hero = create("Frame", {
+		Size = UDim2.new(1, 0, 0, 100),
+		BackgroundColor3 = Theme.Card,
+		BackgroundTransparency = CARD_BASE,
+		BorderSizePixel = 0,
+		LayoutOrder = nextOrder(tab),
+		Parent = tab.List,
+	})
+	corner(hero, 12)
+	stroke(hero, 1.2, STROKE_BASE, true)
+	local heroWash = create("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		Parent = hero,
+	})
+	corner(heroWash, 12)
+	local heroGradient = gradient(heroWash, 20)
+	heroGradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.82),
+		NumberSequenceKeypoint.new(1, 0.95),
+	})
+
+	local badge = create("Frame", {
+		Size = UDim2.fromOffset(0, 22),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Position = UDim2.fromOffset(16, 14),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.7,
+		BorderSizePixel = 0,
+		Parent = hero,
+	})
+	corner(badge, 11)
+	gradient(badge, 0)
+	create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = badge })
+	local badgeText = label({
+		Text = "Evening",
+		Font = Enum.Font.GothamBold,
+		TextSize = 11,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 22),
+		Parent = badge,
+	})
+	local greeting = label({
+		Text = "Hello",
+		Font = Enum.Font.GothamBold,
+		TextSize = 22,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(16, 42),
+		Size = UDim2.new(1, -210, 0, 28),
+		Parent = hero,
+	})
+	local greetingSub = label({
+		Text = "",
+		TextSize = 12,
+		TextColor3 = Theme.SubText,
+		Position = UDim2.fromOffset(16, 72),
+		Size = UDim2.new(1, -210, 0, 18),
+		Parent = hero,
+	})
+	local timeLabel = label({
+		Text = "00:00",
+		Font = Enum.Font.GothamBold,
+		TextSize = 32,
+		RichText = true,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 14),
+		Size = UDim2.fromOffset(190, 38),
+		Parent = hero,
+	})
+	local dateLabel = label({
+		Text = "",
+		TextSize = 12,
+		TextColor3 = Theme.SubText,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, 58),
+		Size = UDim2.fromOffset(210, 16),
+		Parent = hero,
+	})
+
+	local grid = create("Frame", {
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = nextOrder(tab),
+		Parent = tab.List,
+	})
+	create("UIGridLayout", {
+		CellSize = UDim2.new(0.25, -6, 0, 62),
+		CellPadding = UDim2.fromOffset(8, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = grid,
+	})
+
+	local function stat(index, iconName, title)
+		local cell = create("Frame", {
+			BackgroundColor3 = Theme.Card,
+			BackgroundTransparency = CARD_BASE,
+			BorderSizePixel = 0,
+			LayoutOrder = index,
+			Parent = grid,
+		})
+		corner(cell, 12)
+		stroke(cell, 1.2, STROKE_BASE, true)
+		local ic = create("ImageLabel", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.fromOffset(12, 11),
+			ImageColor3 = Theme.SubText,
+			Parent = cell,
+		})
+		local textX = 12
+		if applyIcon(ic, iconName) then
+			textX = 32
+		else
+			ic:Destroy()
+		end
+		label({
+			Text = title,
+			TextSize = 11,
+			TextColor3 = Theme.SubText,
+			Position = UDim2.fromOffset(textX, 9),
+			Size = UDim2.new(1, -textX - 24, 0, 18),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Parent = cell,
+		})
+		local value = label({
+			Text = "-",
+			Font = Enum.Font.GothamBold,
+			TextSize = 16,
+			Position = UDim2.fromOffset(12, 32),
+			Size = UDim2.new(1, -20, 0, 22),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Parent = cell,
+		})
+		local dot = create("Frame", {
+			Size = UDim2.fromOffset(7, 7),
+			Position = UDim2.new(1, -14, 0, 15),
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundColor3 = STAT_GREEN,
+			BorderSizePixel = 0,
+			Visible = false,
+			Parent = cell,
+		})
+		corner(dot, 4)
+		return value, dot
+	end
+
+	local pingValue, pingDot = stat(1, "wifi", "Ping")
+	local fpsValue, fpsDot = stat(2, "gauge", "FPS")
+	local playersValue = stat(3, "users", "Players")
+	local sessionValue = stat(4, "timer", "Session")
+	local uptimeValue = stat(5, "server", "Server uptime")
+	local ageValue = stat(6, "calendar", "Account age")
+	local regionValue = stat(7, "globe", "Region")
+	local deviceValue = stat(8, "monitor", "Device")
+
+	local sessionStart = os.clock()
+	local frames, accumulated, fps = 0, 0, 0
+	table.insert(
+		self.Connections,
+		RunService.Heartbeat:Connect(function(dt)
+			frames += 1
+			accumulated += dt
+		end)
+	)
+
+	regionValue.Text = "..."
+	task.spawn(function()
+		local ok, code = pcall(function()
+			return game:GetService("LocalizationService"):GetCountryRegionForPlayerAsync(localPlayer)
+		end)
+		if ok and type(code) == "string" and code ~= "" then
+			regionValue.Text = code
+			return
+		end
+		local locale = game:GetService("LocalizationService").RobloxLocaleId
+		regionValue.Text = string.upper(string.match(locale, "%-(%a+)$") or "N/A")
+	end)
+
+	deviceValue.Text = getDevice()
+	local okAge, age = pcall(function()
+		return localPlayer.AccountAge
+	end)
+	ageValue.Text = okAge and (age .. " days") or "-"
+
+	local period = { name = "Evening", word = "Good evening", message = "" }
+	local function updateGreeting()
+		greeting.Text = period.word .. ", " .. self:GetDisplayName()
+	end
+	table.insert(self.NameRefresh, updateGreeting)
+
+	local function update()
+		local hour = tonumber(localTime("H", "%H")) or 12
+		local name, word, message = getPeriod(hour)
+		period.name, period.word, period.message = name, word, message
+		badgeText.Text = name
+		greetingSub.Text = message
+		updateGreeting()
+
+		local c = Theme.SubText
+		timeLabel.Text = string.format(
+			'%s<font size="16" color="rgb(%d,%d,%d)">:%s</font>',
+			localTime("HH:mm", "%H:%M"),
+			math.floor(c.R * 255),
+			math.floor(c.G * 255),
+			math.floor(c.B * 255),
+			localTime("ss", "%S")
+		)
+		dateLabel.Text = localTime("dddd, D MMMM YYYY", "%A, %d %B %Y")
+
+		local ping = getPing()
+		if ping then
+			pingValue.Text = math.floor(ping + 0.5) .. " ms"
+			pingDot.BackgroundColor3 = ping < 80 and STAT_GREEN or (ping < 150 and STAT_YELLOW or STAT_RED)
+			pingDot.Visible = true
+		else
+			pingValue.Text = "-"
+			pingDot.Visible = false
+		end
+
+		if accumulated > 0 then
+			fps = frames / accumulated
+			frames, accumulated = 0, 0
+		end
+		fpsValue.Text = math.floor(fps + 0.5) .. ""
+		fpsDot.BackgroundColor3 = fps >= 55 and STAT_GREEN or (fps >= 30 and STAT_YELLOW or STAT_RED)
+		fpsDot.Visible = true
+
+		playersValue.Text = #Players:GetPlayers() .. " / " .. Players.MaxPlayers
+		sessionValue.Text = formatDuration(os.clock() - sessionStart)
+		uptimeValue.Text = formatDuration(workspace.DistributedGameTime)
+	end
+
+	pcall(update)
+	task.spawn(function()
+		while self.Gui.Parent do
+			task.wait(0.5)
+			if self.WindowShown and tab.Page.Visible then
+				pcall(update)
+			end
+		end
+	end)
+
+	return tab
+end
+
 function Library:IsWhitelisted(player)
 	return self.PlayerWhitelist ~= nil and self.PlayerWhitelist:Has(player)
 end
@@ -1606,6 +1971,15 @@ function Library:BuildSettings()
 		Default = self.ToggleKey,
 		Changed = function(key)
 			self.ToggleKey = key
+		end,
+	})
+	self.AnonymousToggle = interface:NewToggle({
+		Title = "Anonymous mode",
+		Description = "Hides your username in the UI and shows stars instead",
+		Default = self.Anonymous,
+		Flag = "__anonymous",
+		Callback = function(state)
+			self:SetAnonymous(state)
 		end,
 	})
 	interface:NewButton({
