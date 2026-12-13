@@ -281,15 +281,7 @@ It shows:
 
 Region is the country Roblox has for you, like `RU`. It is not the location of the server.
 
-The numbers update twice a second while the tab is open. The colon in the clock blinks, and the little icon next to the greeting changes with the time of day.
-
-The clock uses the time zone your computer reports. If it shows the wrong hour, for example UTC instead of your own time, give it your offset from UTC in hours:
-
-```lua
-local Window = Library.new({ Title = "My Hub", Dashboard = { UTCOffset = 7 } })
-```
-
-or `Window:Dashboard({ UTCOffset = 7 })`. `Window:Dashboard()` gives you back the tab, so you can add toggles and buttons under the cards like on any other tab. The time uses your own computer's time zone.
+The numbers update twice a second while the tab is open. `Window:Dashboard()` gives you back the tab, so you can add toggles and buttons under the cards like on any other tab. The time uses your own computer's time zone.
 
 ## Anonymous mode
 
