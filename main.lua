@@ -1662,7 +1662,7 @@ function Library:Dashboard(o)
 	self.DashboardTab = tab
 
 	local hero = create("Frame", {
-		Size = UDim2.new(1, 0, 0, 100),
+		Size = UDim2.new(1, 0, 0, 120),
 		BackgroundColor3 = Theme.Card,
 		BackgroundTransparency = CARD_BASE,
 		BorderSizePixel = 0,
@@ -1678,147 +1678,199 @@ function Library:Dashboard(o)
 		Parent = hero,
 	})
 	corner(heroWash, 12)
-	local heroGradient = gradient(heroWash, 20)
+	local heroGradient = gradient(heroWash, 160)
 	heroGradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.82),
-		NumberSequenceKeypoint.new(1, 0.95),
+		NumberSequenceKeypoint.new(0, 0.97),
+		NumberSequenceKeypoint.new(1, 0.82),
 	})
 
-	local badge = create("Frame", {
-		Size = UDim2.fromOffset(0, 22),
-		AutomaticSize = Enum.AutomaticSize.X,
-		Position = UDim2.fromOffset(16, 14),
-		BackgroundColor3 = WHITE,
-		BackgroundTransparency = 0.7,
-		BorderSizePixel = 0,
-		Parent = hero,
-	})
-	corner(badge, 11)
-	gradient(badge, 0)
-	create("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = badge })
-	local badgeText = label({
-		Text = "Evening",
-		Font = Enum.Font.GothamBold,
-		TextSize = 11,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromOffset(0, 22),
-		Parent = badge,
-	})
 	local greeting = label({
 		Text = "Hello",
-		Font = Enum.Font.GothamBold,
-		TextSize = 22,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 14,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		Position = UDim2.fromOffset(16, 42),
-		Size = UDim2.new(1, -210, 0, 28),
+		Position = UDim2.fromOffset(18, 14),
+		Size = UDim2.new(1, -250, 0, 18),
 		Parent = hero,
 	})
-	local greetingSub = label({
-		Text = "",
-		TextSize = 12,
-		TextColor3 = Theme.SubText,
-		Position = UDim2.fromOffset(16, 72),
-		Size = UDim2.new(1, -210, 0, 18),
+
+	local clock = create("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(18, 34),
+		Size = UDim2.fromOffset(240, 50),
 		Parent = hero,
+	})
+	create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		Padding = UDim.new(0, 4),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = clock,
 	})
 	local timeLabel = label({
 		Text = "00:00",
 		Font = Enum.Font.GothamBold,
-		TextSize = 32,
-		RichText = true,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 14),
-		Size = UDim2.fromOffset(190, 38),
-		Parent = hero,
+		TextSize = 42,
+		TextColor3 = WHITE,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 50),
+		LayoutOrder = 1,
+		Parent = clock,
+	})
+	gradient(timeLabel, 0)
+	local secondsLabel = label({
+		Text = ":00",
+		Font = Enum.Font.GothamBold,
+		TextSize = 16,
+		TextColor3 = Theme.SubText,
+		TextYAlignment = Enum.TextYAlignment.Bottom,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 44),
+		LayoutOrder = 2,
+		Parent = clock,
 	})
 	local dateLabel = label({
 		Text = "",
 		TextSize = 12,
 		TextColor3 = Theme.SubText,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 58),
-		Size = UDim2.fromOffset(210, 16),
+		Position = UDim2.fromOffset(18, 90),
+		Size = UDim2.new(1, -250, 0, 16),
 		Parent = hero,
 	})
 
-	local grid = create("Frame", {
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
+	local meters = create("Frame", {
 		BackgroundTransparency = 1,
-		LayoutOrder = nextOrder(tab),
-		Parent = tab.List,
-	})
-	create("UIGridLayout", {
-		CellSize = UDim2.new(0.25, -6, 0, 62),
-		CellPadding = UDim2.fromOffset(8, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = grid,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -18, 0, 16),
+		Size = UDim2.new(0, 200, 1, -32),
+		Parent = hero,
 	})
 
-	local function stat(index, iconName, title)
-		local cell = create("Frame", {
-			BackgroundColor3 = Theme.Card,
-			BackgroundTransparency = CARD_BASE,
-			BorderSizePixel = 0,
-			LayoutOrder = index,
-			Parent = grid,
-		})
-		corner(cell, 12)
-		stroke(cell, 1.2, STROKE_BASE, true)
-		local ic = create("ImageLabel", {
-			BackgroundTransparency = 1,
-			Size = UDim2.fromOffset(14, 14),
-			Position = UDim2.fromOffset(12, 11),
-			ImageColor3 = Theme.SubText,
-			Parent = cell,
-		})
-		local textX = 12
-		if applyIcon(ic, iconName) then
-			textX = 32
-		else
-			ic:Destroy()
-		end
+	local function meter(y, title)
 		label({
 			Text = title,
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = Theme.SubText,
-			Position = UDim2.fromOffset(textX, 9),
-			Size = UDim2.new(1, -textX - 24, 0, 18),
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			Parent = cell,
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.new(0.5, 0, 0, 16),
+			Parent = meters,
 		})
 		local value = label({
 			Text = "-",
 			Font = Enum.Font.GothamBold,
-			TextSize = 16,
-			Position = UDim2.fromOffset(12, 32),
-			Size = UDim2.new(1, -20, 0, 22),
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			Parent = cell,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Position = UDim2.new(0.5, 0, 0, y),
+			Size = UDim2.new(0.5, 0, 0, 16),
+			Parent = meters,
 		})
-		local dot = create("Frame", {
-			Size = UDim2.fromOffset(7, 7),
-			Position = UDim2.new(1, -14, 0, 15),
-			AnchorPoint = Vector2.new(1, 0),
-			BackgroundColor3 = STAT_GREEN,
+		local track = create("Frame", {
+			Position = UDim2.fromOffset(0, y + 22),
+			Size = UDim2.new(1, 0, 0, 6),
+			BackgroundColor3 = Theme.Field,
+			BackgroundTransparency = 0.2,
 			BorderSizePixel = 0,
-			Visible = false,
-			Parent = cell,
+			Parent = meters,
 		})
-		corner(dot, 4)
-		return value, dot
+		corner(track, 3)
+		local fill = create("Frame", {
+			Size = UDim2.fromScale(0, 1),
+			BackgroundColor3 = WHITE,
+			BorderSizePixel = 0,
+			Parent = track,
+		})
+		corner(fill, 3)
+		gradient(fill, 0)
+		return value, fill
 	end
 
-	local pingValue, pingDot = stat(1, "wifi", "Ping")
-	local fpsValue, fpsDot = stat(2, "gauge", "FPS")
-	local playersValue = stat(3, "users", "Players")
-	local sessionValue = stat(4, "timer", "Session")
-	local uptimeValue = stat(5, "server", "Server uptime")
-	local ageValue = stat(6, "calendar", "Account age")
-	local regionValue = stat(7, "globe", "Region")
-	local deviceValue = stat(8, "monitor", "Device")
+	local pingValue, pingFill = meter(8, "Ping")
+	local fpsValue, fpsFill = meter(56, "FPS")
+
+	local cards = create("Frame", {
+		Size = UDim2.new(1, 0, 0, 124),
+		BackgroundTransparency = 1,
+		LayoutOrder = nextOrder(tab),
+		Parent = tab.List,
+	})
+	create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = cards,
+	})
+
+	local function infoCard(order, title)
+		local card = create("Frame", {
+			Size = UDim2.new(0.5, -4, 1, 0),
+			BackgroundColor3 = Theme.Card,
+			BackgroundTransparency = CARD_BASE,
+			BorderSizePixel = 0,
+			LayoutOrder = order,
+			Parent = cards,
+		})
+		corner(card, 12)
+		stroke(card, 1.2, STROKE_BASE, true)
+		local bar = create("Frame", {
+			Size = UDim2.fromOffset(3, 14),
+			Position = UDim2.fromOffset(14, 14),
+			BackgroundColor3 = WHITE,
+			BorderSizePixel = 0,
+			Parent = card,
+		})
+		corner(bar, 2)
+		gradient(bar, 90)
+		label({
+			Text = title,
+			Font = Enum.Font.GothamBold,
+			Position = UDim2.fromOffset(26, 8),
+			Size = UDim2.new(1, -40, 0, 26),
+			Parent = card,
+		})
+		local count = 0
+		return function(name)
+			count += 1
+			local y = 36 + (count - 1) * 28
+			if count > 1 then
+				create("Frame", {
+					Size = UDim2.new(1, -28, 0, 1),
+					Position = UDim2.fromOffset(14, y),
+					BackgroundColor3 = WHITE,
+					BackgroundTransparency = 0.9,
+					BorderSizePixel = 0,
+					Parent = card,
+				})
+			end
+			label({
+				Text = name,
+				TextSize = 12,
+				TextColor3 = Theme.SubText,
+				Position = UDim2.fromOffset(14, y),
+				Size = UDim2.new(0.5, -14, 0, 28),
+				Parent = card,
+			})
+			return label({
+				Text = "-",
+				Font = Enum.Font.GothamBold,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Position = UDim2.new(0.5, 0, 0, y),
+				Size = UDim2.new(0.5, -14, 0, 28),
+				Parent = card,
+			})
+		end
+	end
+
+	local addServer = infoCard(1, "Server")
+	local playersValue = addServer("Players")
+	local uptimeValue = addServer("Uptime")
+	local regionValue = addServer("Region")
+
+	local addYou = infoCard(2, "You")
+	local sessionValue = addYou("Session")
+	local ageValue = addYou("Account age")
+	local deviceValue = addYou("Device")
 
 	local sessionStart = os.clock()
 	local frames, accumulated, fps = 0, 0, 0
@@ -1849,39 +1901,32 @@ function Library:Dashboard(o)
 	end)
 	ageValue.Text = okAge and (age .. " days") or "-"
 
-	local period = { name = "Evening", word = "Good evening", message = "" }
+	local greetingWord = "Hello"
 	local function updateGreeting()
-		greeting.Text = period.word .. ", " .. self:GetDisplayName()
+		greeting.Text = greetingWord .. ", " .. self:GetDisplayName()
 	end
 	table.insert(self.NameRefresh, updateGreeting)
 
 	local function update()
 		local hour = tonumber(localTime("H", "%H")) or 12
-		local name, word, message = getPeriod(hour)
-		period.name, period.word, period.message = name, word, message
-		badgeText.Text = name
-		greetingSub.Text = message
+		local _, word = getPeriod(hour)
+		greetingWord = word
 		updateGreeting()
 
-		local c = Theme.SubText
-		timeLabel.Text = string.format(
-			'%s<font size="16" color="rgb(%d,%d,%d)">:%s</font>',
-			localTime("HH:mm", "%H:%M"),
-			math.floor(c.R * 255),
-			math.floor(c.G * 255),
-			math.floor(c.B * 255),
-			localTime("ss", "%S")
-		)
+		timeLabel.Text = localTime("HH:mm", "%H:%M")
+		secondsLabel.Text = ":" .. localTime("ss", "%S")
+		secondsLabel.TextColor3 = Theme.SubText
 		dateLabel.Text = localTime("dddd, D MMMM YYYY", "%A, %d %B %Y")
 
 		local ping = getPing()
 		if ping then
 			pingValue.Text = math.floor(ping + 0.5) .. " ms"
-			pingDot.BackgroundColor3 = ping < 80 and STAT_GREEN or (ping < 150 and STAT_YELLOW or STAT_RED)
-			pingDot.Visible = true
+			pingValue.TextColor3 = ping < 80 and STAT_GREEN or (ping < 150 and STAT_YELLOW or STAT_RED)
+			tween(pingFill, { Size = UDim2.fromScale(math.max(1 - math.clamp(ping / 250, 0, 1), 0.04), 1) }, 0.4)
 		else
 			pingValue.Text = "-"
-			pingDot.Visible = false
+			pingValue.TextColor3 = Theme.Text
+			tween(pingFill, { Size = UDim2.fromScale(0, 1) }, 0.4)
 		end
 
 		if accumulated > 0 then
@@ -1889,12 +1934,12 @@ function Library:Dashboard(o)
 			frames, accumulated = 0, 0
 		end
 		fpsValue.Text = math.floor(fps + 0.5) .. ""
-		fpsDot.BackgroundColor3 = fps >= 55 and STAT_GREEN or (fps >= 30 and STAT_YELLOW or STAT_RED)
-		fpsDot.Visible = true
+		fpsValue.TextColor3 = fps >= 55 and STAT_GREEN or (fps >= 30 and STAT_YELLOW or STAT_RED)
+		tween(fpsFill, { Size = UDim2.fromScale(math.max(math.clamp(fps / 144, 0, 1), 0.04), 1) }, 0.4)
 
 		playersValue.Text = #Players:GetPlayers() .. " / " .. Players.MaxPlayers
-		sessionValue.Text = formatDuration(os.clock() - sessionStart)
 		uptimeValue.Text = formatDuration(workspace.DistributedGameTime)
+		sessionValue.Text = formatDuration(os.clock() - sessionStart)
 	end
 
 	pcall(update)
