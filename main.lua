@@ -911,7 +911,7 @@ function Library.new(opts)
 	self.AutoPath = folderName .. "/autoload.txt"
 	self.WhitelistCallback = opts.OnWhitelistChanged
 	if opts.Dashboard then
-		self:Dashboard(type(opts.Dashboard) == "table" and opts.Dashboard or nil)
+		self:Dashboard()
 	end
 	self:BuildSettings()
 	if self.ConfigSupported then
@@ -1567,29 +1567,7 @@ local function formatDuration(seconds)
 	return string.format("%dm %02ds", minutes, seconds % 60)
 end
 
-local function escapeRich(text)
-	return (string.gsub(text, "[&<>\"']", {
-		["&"] = "&amp;",
-		["<"] = "&lt;",
-		[">"] = "&gt;",
-		['"'] = "&quot;",
-		["'"] = "&apos;",
-	}))
-end
-
-local function rgbOf(color)
-	return string.format("rgb(%d,%d,%d)", math.floor(color.R * 255), math.floor(color.G * 255), math.floor(color.B * 255))
-end
-
-local function localTime(token, fallback, offset)
-	if offset then
-		local okOffset, textOffset = pcall(function()
-			return DateTime.fromUnixTimestamp(DateTime.now().UnixTimestamp + offset * 3600):FormatUniversalTime(token, "en-us")
-		end)
-		if okOffset and type(textOffset) == "string" then
-			return textOffset
-		end
-	end
+local function localTime(token, fallback)
 	local ok, text = pcall(function()
 		return DateTime.now():FormatLocalTime(token, "en-us")
 	end)
@@ -1706,20 +1684,10 @@ function Library:Dashboard(o)
 		NumberSequenceKeypoint.new(1, 0.82),
 	})
 
-	local greetingIcon = create("ImageLabel", {
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(16, 16),
-		Position = UDim2.fromOffset(18, 15),
-		ImageColor3 = Theme.SubText,
-		Visible = false,
-		Parent = hero,
-	})
 	local greeting = label({
 		Text = "Hello",
 		Font = Enum.Font.GothamMedium,
 		TextSize = 14,
-		RichText = true,
-		TextColor3 = Theme.SubText,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Position = UDim2.fromOffset(18, 14),
 		Size = UDim2.new(1, -250, 0, 18),
@@ -1729,11 +1697,11 @@ function Library:Dashboard(o)
 	local timeLabel = label({
 		Text = "00:00",
 		Font = Enum.Font.GothamBold,
-		TextSize = 44,
+		TextSize = 42,
 		RichText = true,
 		TextColor3 = WHITE,
-		Position = UDim2.fromOffset(18, 36),
-		Size = UDim2.fromOffset(260, 52),
+		Position = UDim2.fromOffset(18, 34),
+		Size = UDim2.fromOffset(260, 50),
 		Parent = hero,
 	})
 	gradient(timeLabel, 0)
@@ -1911,46 +1879,22 @@ function Library:Dashboard(o)
 
 	local greetingWord = "Hello"
 	local function updateGreeting()
-		greeting.Text = string.format(
-			'%s, <font color="%s"><b>%s</b></font>',
-			greetingWord,
-			rgbOf(Theme.Text),
-			escapeRich(self:GetDisplayName())
-		)
-	end
-
-	local periodIcons = { Morning = "sunrise", Afternoon = "sun", Evening = "sunset", Night = "moon" }
-	local lastIcon
-	local function setPeriodIcon(name)
-		if name == lastIcon then
-			return
-		end
-		lastIcon = name
-		greetingIcon.ImageRectOffset = Vector2.new(0, 0)
-		greetingIcon.ImageRectSize = Vector2.new(0, 0)
-		local ok = applyIcon(greetingIcon, periodIcons[name])
-		greetingIcon.Visible = ok
-		greeting.Position = UDim2.fromOffset(ok and 40 or 18, 14)
+		greeting.Text = greetingWord .. ", " .. self:GetDisplayName()
 	end
 	table.insert(self.NameRefresh, updateGreeting)
 
 	local function update()
-		local offset = o.UTCOffset
-		local hour = tonumber(localTime("H", "%H", offset)) or 12
-		local periodName, word = getPeriod(hour)
+		local hour = tonumber(localTime("H", "%H")) or 12
+		local _, word = getPeriod(hour)
 		greetingWord = word
-		setPeriodIcon(periodName)
 		updateGreeting()
 
-		local colon = (math.floor(os.clock() * 2) % 2 == 0) and ":" or '<font transparency="0.65">:</font>'
 		timeLabel.Text = string.format(
-			'%s%s%s<font size="18" transparency="0.35">:%s</font>',
-			localTime("HH", "%H", offset),
-			colon,
-			localTime("mm", "%M", offset),
-			localTime("ss", "%S", offset)
+			'%s<font size="16" transparency="0.35">:%s</font>',
+			localTime("HH:mm", "%H:%M"),
+			localTime("ss", "%S")
 		)
-		dateLabel.Text = localTime("dddd, D MMMM YYYY", "%A, %d %B %Y", offset)
+		dateLabel.Text = localTime("dddd, D MMMM YYYY", "%A, %d %B %Y")
 
 		local ping = getPing()
 		if ping then
