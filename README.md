@@ -274,11 +274,12 @@ local Dashboard = Window:Dashboard()
 
 It shows:
 
-- A greeting that changes with the time of day, with your name, the time and the date.
-- Ping and FPS, with a dot that is green, yellow or red.
-- Players in the server out of the maximum.
-- Session time (how long your script has been running) and server uptime.
-- Account age, region and device (PC, Mobile, Console or VR).
+- A greeting with your name that changes with the time of day, a big clock with seconds, and the date.
+- Ping and FPS as two bars. A fuller bar is better, and the number turns green, yellow or red.
+- A Server card with players (out of the maximum), server uptime, and region.
+- A You card with how long your script has been running (session), your account age, and your device (PC, Mobile, Console or VR).
+
+Region is the country Roblox has for you, like `RU`. It is not the location of the server.
 
 The numbers update twice a second while the tab is open. `Window:Dashboard()` gives you back the tab, so you can add toggles and buttons under the cards like on any other tab. The time uses your own computer's time zone.
 
